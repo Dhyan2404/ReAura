@@ -1,0 +1,9 @@
+using System;using System.IO;using System.Drawing;using System.Reflection;
+namespace RegainDhyan {static class NativeAssets {
+ public static void Register(){AppDomain.CurrentDomain.AssemblyResolve+=(sender,args)=>{if(new AssemblyName(args.Name).Name!="zxing")return null;using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("Regain.zxing.dll")){if(s==null)return null;using(var b=new MemoryStream()){s.CopyTo(b);return Assembly.Load(b.ToArray());}}};}
+ public static Bitmap QR(string payload){var writer=new ZXing.BarcodeWriterPixelData{Format=ZXing.BarcodeFormat.QR_CODE,Options=new ZXing.Common.EncodingOptions{Width=320,Height=320,Margin=4}};var pixels=writer.Write(payload);var bmp=new Bitmap(pixels.Width,pixels.Height,System.Drawing.Imaging.PixelFormat.Format32bppArgb);var locked=bmp.LockBits(new Rectangle(0,0,bmp.Width,bmp.Height),System.Drawing.Imaging.ImageLockMode.WriteOnly,System.Drawing.Imaging.PixelFormat.Format32bppArgb);try{System.Runtime.InteropServices.Marshal.Copy(pixels.Pixels,0,locked.Scan0,pixels.Pixels.Length);}finally{bmp.UnlockBits(locked);}return bmp;}
+ public static string Config(){using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("Regain.firebase-defaults.json"))using(var r=new StreamReader(s))return r.ReadToEnd();}
+ public static string Notices(){string notices="";foreach(string file in new[]{"ZXing-LICENSE.txt","WpfUi-LICENSE.txt"}){using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Regain."+file)){if(stream==null)continue;using(var reader=new StreamReader(stream))notices+=file+"\r\n\r\n"+reader.ReadToEnd()+"\r\n\r\n";}}return notices;}
+
+ public static Image Image(string name){using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("Regain.media."+name)){if(s==null)throw new FileNotFoundException(name);using(var image=System.Drawing.Image.FromStream(s))return new Bitmap(image);}}
+}}

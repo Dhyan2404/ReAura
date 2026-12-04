@@ -1,0 +1,19 @@
+{
+  "release": "9.0.0",
+  "extension": "13.0.0",
+  "date": "2026-10-18",
+  "checks": {
+    "javascript": 50,
+    "androidCore": 38,
+    "androidEngine": 14,
+    "accessBudget": 25,
+    "windowsProductionBackend": 10,
+    "browserUi": 46
+  },
+  "appChecksPassed": 183,
+  "selfContainedLauncherSmoke": "passed on Linux using production record/JSON code",
+  "androidSignature": "verified; original certificate retained",
+  "windowsRuntime": "Microsoft.NETCore.App + Microsoft.WindowsDesktop.App 8.0.32 win-x64; untrimmed",
+  "nativeHardwareTested": false,
+  "productionFirebaseGeminiTested": false
+}

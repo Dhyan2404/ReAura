@@ -1,0 +1,20 @@
+{
+  "name": "regain-dhyan",
+  "version": "25.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build-link-style.mjs && esbuild shared/app.js --bundle --format=iife --target=chrome109 --outfile=shared/app.bundle.js --minify --define:__EMULATOR_TEST__=false && esbuild extension/sync-engine.source.js --bundle --format=iife --target=chrome120 --outfile=extension/sync-engine.js --minify --define:__EMULATOR_TEST__=false && esbuild extension/ecosystem-panel.source.js --bundle --format=iife --target=chrome120 --outfile=extension/ecosystem-panel.js --minify && esbuild backend/ai.js --bundle --platform=node --format=cjs --target=node22 --outfile=desktop/ai-provider.cjs --minify && esbuild extension/home.source.js --bundle --format=iife --target=chrome120 --outfile=extension/home.js --minify && esbuild extension/popup.source.js --bundle --format=iife --target=chrome120 --outfile=extension/popup.js --minify && node prepare-ui.mjs && esbuild extension/glass-surface.source.js --bundle --format=iife --target=chrome120 --outfile=extension/glass-surface.js --minify",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "firebase": "13.0.0",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "esbuild": "0.28.2",
+    "firebase-tools": "^15.34.0"
+  }
+}

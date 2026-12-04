@@ -1,0 +1,15 @@
+{
+  "release": "8.0.0",
+  "extension": "12.0.0",
+  "passed": 179,
+  "groups": {
+    "javascript": 50,
+    "androidCore": 38,
+    "androidEngine": 14,
+    "accessBudget": 25,
+    "windowsCore": 10,
+    "browserUI": 42
+  },
+  "nativeHardwareTested": false,
+  "productionBackendTested": false
+}

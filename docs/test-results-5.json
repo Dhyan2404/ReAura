@@ -1,0 +1,91 @@
+{
+  "Phone/extension sync": {
+    "status": "passed",
+    "checks": [
+      "Actual extension scripts connect through browser API harness",
+      "Phone selects an existing named Firestore database",
+      "One rendered QR concurrently joins extension and a third device, carrying named database selection",
+      "Third device retains database selection and pairing after restart",
+      "Phone task reaches paired extension",
+      "Extension task reaches phone",
+      "Planner fallback produces reviewable focus blocks and saves them",
+      "Phone stopwatch start, extension pause, phone resume and extension finish sync both ways",
+      "Daily goal edit on phone updates extension settings",
+      "Pomodoro completion advances both clients to the same break",
+      "Phone tuition recurrence, five lesson/break intervals and timezone reach extension",
+      "Extension lesson-tag edit arrives on phone without losing interval times",
+      "Strict deadline syncs and phone controls remain locked",
+      "Popup and offscreen page remain available after dashboard closes in harness",
+      "No Gemini key stored in extension storage"
+    ],
+    "pageErrors": []
+  },
+  "Firebase rules and pairing": {
+    "status": "passed",
+    "checks": [
+      "Each silent device can create its own private space",
+      "Unpaired and unauthenticated devices cannot read or write private data",
+      "Membership cannot be forged",
+      "Pairing codes cannot be listed",
+      "Code cannot be consumed without atomic membership creation",
+      "Pairing expiry cannot be extended",
+      "A valid code pairs a second device with private data",
+      "Used code cannot be replayed",
+      "Expired code cannot grant access",
+      "Document ID mismatch denied",
+      "Paired client receives live phone updates",
+      "Stale offline revision cannot overwrite newer data",
+      "Queued change commits after reconnection",
+      "Deletion survives stale replay",
+      "A paired PC can reconnect a replacement phone",
+      "Server rules prevent cancelling strict focus or changing boundaries while allowing tasks",
+      "Strict timer can be extended and completed after its deadline",
+      "Ecosystem record types accepted; backend AI quotas inaccessible to clients",
+      "One QR enrolls concurrent devices, ignores repeat scans and enforces eight-device cap",
+      "QR closure, expiry, non-enumeration and atomic membership restrictions hold",
+      "Device rename persists; revocation rejects reads, writes, self-reactivation and invites from removed issuer; fresh pairing restores access"
+    ]
+  },
+  "Android bridge UI": {
+    "status": "passed",
+    "checks": [
+      "Session-specific Android app selection is attached to stopwatch",
+      "Android game detection pauses the timer, explains why and retains blocking",
+      "Android confirmed study resumes the same stopwatch",
+      "Tuesday/Friday 15:45\u201320:00 plan stores 225 study minutes and adds a daily checklist item; overlap rejected",
+      "Elapsed tuition contributes live credit; marking absence removes it",
+      "AI key setup opens locally; phone UI has no horizontal overflow"
+    ],
+    "errors": []
+  },
+  "Windows auto controller UI": {
+    "status": "passed",
+    "checks": [
+      "Confirmed study auto-starts only after stability window",
+      "Game and unknown activity pause credit",
+      "Stable study resumes the same session"
+    ],
+    "errors": []
+  },
+  "Timer UI": {
+    "status": "passed",
+    "checks": [
+      "Stopwatch UI starts at zero, excludes pause time, resumes and saves",
+      "Pomodoro starts break, waits for next round, applies long break after chosen rounds",
+      "Stopwatch and Pomodoro rounds produce one focus record each"
+    ],
+    "errors": []
+  },
+  "General UI and extension worker": {
+    "status": "passed",
+    "checks": [
+      "Phone UI: goal editing, tasks and JEE routine work",
+      "Phone UI: 20 medals through 2000h, detail dialog, no horizontal overflow",
+      "Desktop UI: goal hero, activity date/source filters render",
+      "Extension recurring tuition saves through the actual worker and keeps all five intervals",
+      "Actual extension background via API harness: home, goal edit, task add, medals",
+      "Extension popup goal, mascot and timer render"
+    ],
+    "errors": []
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "androidVersion": "6.0.0",
+  "nativeCore": 35,
+  "nativeEngine": 14,
+  "nativeHTTP": 12,
+  "sharedRegression": 42,
+  "firestoreRules": 21,
+  "totalChecks": 124,
+  "physicalDeviceTested": false,
+  "noWebView": true
+}

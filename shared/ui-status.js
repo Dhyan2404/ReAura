@@ -1,0 +1,2 @@
+// Connection status must not imply that an unpaired or queued device is in sync.
+export function syncLabel(status){if(status?.signedOut)return 'Signed out';if(status?.enabled===false)return 'Sync paused';if(status?.error)return 'Sync needs attention';if(!status?.ready)return 'Offline / setup';if(status.paired===false&&!status?.googleUser)return 'Link this device';if(Number(status.queued)>0)return 'Syncing…';return status?.googleUser?'Google Sync':'Synced';}

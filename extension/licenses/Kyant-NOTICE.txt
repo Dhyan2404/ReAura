@@ -1,0 +1,6 @@
+Android native lens profile adapted from Kyant0/AndroidLiquidGlass.
+Copyright 2025 Kyant. Apache License 2.0.
+Commit 65ab177e90e5c1d8c62e70cf7755841982da65f6
+Source: backdrop/src/commonMain/kotlin/com/kyant/backdrop/internal/Shaders.kt
+Dhyan changes: uniform corners, safe circular mapping, app-scene sampler, reduced dispersion.
+Compose runtime and library components are not bundled.

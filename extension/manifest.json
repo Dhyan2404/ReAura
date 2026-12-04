@@ -1,0 +1,83 @@
+{
+  "manifest_version": 3,
+  "name": "ReAura \u00b7 Focus & daily goals",
+  "version": "28.0.0",
+  "description": "Your goals first. Focus timers, study schedules, mindful boundaries and connected daily progress.",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "declarativeNetRequest",
+    "tabs",
+    "webNavigation",
+    "idle",
+    "scripting",
+    "offscreen",
+    "identity"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open ReAura",
+    "default_icon": "icon128.png",
+    "default_popup": "popup.html"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "options_page": "dashboard.html#settings",
+  "commands": {
+    "open-dashboard": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y"
+      },
+      "description": "Open your study dashboard"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "blocked.html",
+        "blocked.js",
+        "blocked.css",
+        "icon128.png",
+        "verify.html",
+        "widget.css",
+        "regain-theme.css",
+        "regain.svg",
+        "media/Inter-Regular.ttf"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; img-src 'self' data: blob: https://*.googleusercontent.com; style-src 'self' 'unsafe-inline'; connect-src 'self' http://127.0.0.1:42319 https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://accounts.google.com https://asia-southeast1-regain-d1.cloudfunctions.net; media-src 'self' blob:;"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "widget.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false,
+      "world": "ISOLATED"
+    }
+  ],
+  "short_name": "ReAura"
+}

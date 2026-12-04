@@ -1,0 +1,3 @@
+package com.dhyan.regain.v4;
+/** Server offset is based on a timestamp bracketed by request send/receive times. */
+final class SyncClock {private static volatile long offset;private static volatile long quality=Long.MAX_VALUE;static long now(){return System.currentTimeMillis()+offset;}static synchronized void align(long server,long before,long after){long rtt=Math.max(1,after-before);if(Math.abs(server-(before+after)/2)>86400000)return;if(quality==Long.MAX_VALUE||rtt<=quality*1.5||Math.abs(server-(before+after)/2-offset)>1000){offset=server-(before+after)/2;quality=rtt;}}static long offset(){return offset;}}

@@ -1,0 +1,25 @@
+{
+  "release": "10.0.0",
+  "extension": "14.0.0",
+  "date": "2026-10-18",
+  "checks": {
+    "javascript": 59,
+    "androidCore": 38,
+    "androidEngine": 14,
+    "accessBudget": 25,
+    "windowsProductionBackend": 10,
+    "browserUi": 47,
+    "browserOpticalGlass": 13,
+    "browserPageOverlay": 7,
+    "nativeShaderCompilation": 2
+  },
+  "automatedChecksPassed": 215,
+  "browserRendering": "Chrome headless shell; software WebGL2 (SwiftShader), plus separate CSS-only layout matrix",
+  "installedChromeSmoke": "Blocked before browser startup by host Unix-domain socket restrictions; excluded from passing counts",
+  "selfContainedLauncherSmoke": "Not rerun in v10; PE architecture, GUI subsystem and packaged dependencies validated",
+  "androidSignature": "Verified; original certificate retained",
+  "windowsRuntime": "Microsoft.NETCore.App + Microsoft.WindowsDesktop.App 8.0.32 win-x64; untrimmed",
+  "nativeHardwareTested": false,
+  "productionFirebaseGeminiTested": false,
+  "backendDeployed": false
+}

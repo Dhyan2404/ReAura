@@ -1,0 +1,1 @@
+import {initializeTestEnvironment} from '@firebase/rules-unit-testing';import {readFile} from 'node:fs/promises';const e=await initializeTestEnvironment({projectId:'demo-regain-dhyan',firestore:{host:'127.0.0.1',port:8080,rules:await readFile('tests/fixtures/firestore-v6.rules','utf8')}});await e.cleanup();

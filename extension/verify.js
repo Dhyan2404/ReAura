@@ -1,0 +1,1 @@
+const id=new URL(location.href).searchParams.get('v')||'';if(/^[\w-]{11}$/.test(id))location.replace('https://www.youtube.com/watch?v='+id);else location.replace(chrome.runtime.getURL('dashboard.html'));

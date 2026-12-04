@@ -1,0 +1,141 @@
+package com.dhyan.regain.v4;
+
+import android.content.*;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.content.res.ColorStateList;
+import android.view.*;
+import android.provider.Settings;
+
+/** Native drawing system shared by the app, blocking surface and floating timer. */
+final class NativeUI {
+ static final int INK=0xfff4f6fb, MUTED=0xffb5bfd0, VIOLET=0xffd8d4f3,
+   LIME=0xffbaf587, GROUND=0xff10131c, LINE=0x33ffffff;
+ private static Typeface regular,semibold;
+ static int dp(Context c,float n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
+ static Typeface font(Context c,boolean bold){
+  if(regular==null)try{regular=Typeface.createFromAsset(c.getAssets(),"media/Inter-Regular.ttf");semibold=Typeface.createFromAsset(c.getAssets(),"media/Inter-SemiBold.ttf");}catch(Exception e){regular=Typeface.create("sans-serif",Typeface.NORMAL);semibold=Typeface.create("sans-serif-medium",Typeface.NORMAL);}
+  return bold?semibold:regular;
+ }
+ static GradientDrawable bg(int color,float radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius*android.content.res.Resources.getSystem().getDisplayMetrics().density);return d;}
+ static Drawable surface(Context c,int color,float radius){return glass(c,AppAppearance.surface(c),radius,LiquidSurface.CARD);}
+ static Drawable glass(Context c,int color,float radius,int kind){if((kind==LiquidSurface.CARD||kind==LiquidSurface.HERO)&&!(c instanceof MainActivity))return materialPanel(c,color,radius,kind==LiquidSurface.HERO?223:234);return AppAppearance.reduceTransparency(c)?panel(c,color,radius):new LiquidSurface(c,color,radius,kind);}
+ static Drawable materialPanel(Context c,int color,float radius,int opacity){return panel(c,AppAppearance.reduceTransparency(c)?color:(color&0xffffff)|(opacity<<24),radius);}
+ /** Based on the clear and tinted variants in Kyant's LiquidButton sample. */
+ static Drawable liquidButton(Context c,boolean primary){
+  boolean light=AppAppearance.light(c),bw=AppAppearance.bw(c);
+  int tint=bw?(primary?0xffffffff:0xff181818):primary?(light?0xff0058bd:0xff83c3ff):(light?0xffe9f3ff:0xff243a56);
+  StateListDrawable layers=new StateListDrawable();
+  Drawable off=panel(c,AppAppearance.well(c),26);
+  layers.addState(new int[]{-android.R.attr.state_enabled},off);
+  GradientDrawable focus=bg(tint,26);focus.setStroke(dp(c,2),bw?Color.WHITE:primary?(light?Color.WHITE:0xff112747):AppAppearance.accent(c));
+  layers.addState(new int[]{android.R.attr.state_focused},focus);
+  layers.addState(new int[]{},glass(c,tint,26,primary?LiquidSurface.ACTION:LiquidSurface.BUTTON));
+  return new RippleDrawable(ColorStateList.valueOf(light?0x1fffffff:0x28ffffff),layers,bg(Color.WHITE,26));
+ }
+ static String formatTime(Context c,String hhmm){
+  if(hhmm==null||!hhmm.matches("\\d{1,2}:\\d{2}"))return hhmm==null?"":hhmm;
+  String[] p=hhmm.split(":");int h=Math.min(23,Math.max(0,Integer.parseInt(p[0]))),m=Math.min(59,Math.max(0,Integer.parseInt(p[1])));
+  if(AppAppearance.is24h(c))return String.format(java.util.Locale.US,"%02d:%02d",h,m);
+  String ampm=h>=12?"PM":"AM";int h12=h%12==0?12:h%12;
+  return String.format(java.util.Locale.US,"%d:%02d %s",h12,m,ampm);
+ }
+ static Drawable selection(Context c,int color,float radius){
+  StateListDrawable states=new StateListDrawable();GradientDrawable focused=bg(color,radius);focused.setStroke(dp(c,2),AppAppearance.accent(c));states.addState(new int[]{android.R.attr.state_focused},focused);states.addState(new int[]{},glass(c,color,radius,LiquidSurface.CONTROL));
+  return new RippleDrawable(ColorStateList.valueOf(AppAppearance.light(c)?0x22005fcc:0x3074b8ff),states,bg(-1,radius));
+ }
+ static Drawable panel(Context c,int color,float radius){GradientDrawable d=bg(color,radius);d.setStroke(dp(c,1),AppAppearance.line(c));return d;}
+
+ static Drawable ripple(Context c,int color,float radius){return new RippleDrawable(ColorStateList.valueOf(color==VIOLET?0x35ffffff:0x146d53d7),surface(c,color,radius),bg(-1,radius));}
+ /** Small controls sit above the glass; no additional runtime shader per button. */
+ static Drawable flatRipple(Context c,int color,float radius){
+  boolean light=AppAppearance.light(c);StateListDrawable states=new StateListDrawable();
+  GradientDrawable focus=bg(AppAppearance.selected(c),radius);focus.setStroke(dp(c,2),AppAppearance.accent(c));
+  states.addState(new int[]{android.R.attr.state_focused},focus);
+  GradientDrawable base=bg(color,radius);
+  states.addState(new int[]{},base);
+  return new RippleDrawable(ColorStateList.valueOf(light?0x221262af:0x30afd1fc),states,bg(-1,radius));
+ }
+ static ColorStateList buttonInk(Context c,int color){return new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{AppAppearance.light(c)?0xff858899:0xff7d8393,color});}
+ static android.widget.CheckBox check(Context c){android.widget.CheckBox box=new android.widget.CheckBox(c);box.setButtonTintList(null);box.setButtonDrawable(new InsetDrawable(new GlassControl(c,GlassControl.CHECK),0,0,dp(c,8),0));box.setMinHeight(dp(c,48));box.setCompoundDrawablePadding(dp(c,10));return box;}
+ static void glassSwitch(android.widget.Switch sw){sw.setThumbTintList(null);sw.setTrackTintList(null);sw.setSplitTrack(false);sw.setShowText(false);sw.setThumbDrawable(new GlassControl(sw.getContext(),GlassControl.THUMB));sw.setTrackDrawable(new GlassControl(sw.getContext(),GlassControl.TRACK));sw.setSwitchMinWidth(dp(sw.getContext(),50));sw.setMinHeight(dp(sw.getContext(),48));}
+ static boolean motion(Context c){return c.getSharedPreferences("appearance",0).getBoolean("animations",true)&&Settings.Global.getFloat(c.getContentResolver(),Settings.Global.ANIMATOR_DURATION_SCALE,1f)>0;}
+ static void enter(View v){if(!motion(v.getContext()))return;v.setAlpha(0);v.setTranslationY(dp(v.getContext(),10));v.animate().alpha(1).translationY(0).setDuration(220).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}
+ /** Match the page arrival to the selected transition style ("spring", "fade", or "none"). */
+ static void slideTab(View view,int direction,Runnable settled){
+  String style=AppAppearance.transitionStyle(view.getContext());
+  if(direction==0||"none".equals(style)||!motion(view.getContext()))return;
+  if("fade".equals(style)){
+   view.setTranslationX(0);view.setAlpha(0f);view.setScaleX(.98f);view.setScaleY(.98f);
+   view.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(200)
+    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+    .withEndAction(settled).start();
+   return;
+  }
+  int rtl=view.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL?-1:1;
+  view.setTranslationX(direction*rtl*dp(view.getContext(),28));view.setAlpha(.82f);
+  view.animate().translationX(0).alpha(1).setDuration(260)
+   .setInterpolator(new android.view.animation.PathInterpolator(.22f,1.06f,.36f,1f))
+   .withEndAction(settled).start();
+ }
+ static class Scene extends Drawable {
+  final Paint p=new Paint(3);final boolean light,solid,bw;private final Shader[] orbs=new Shader[3];
+  private static final int[] LIGHT={0xffa9d0ff,0xffc2ddff,0xffd4e7ff},DARK={0xff183d68,0xff173052,0xff1d4168},BW={0xff141414,0xff0f0f0f,0xff181818};
+  private float cachedW=-1,cachedH,cachedBlur;
+  Scene(){this(false,false,false);}Scene(boolean light){this(light,false,false);}Scene(boolean light,boolean solid){this(light,solid,false);}Scene(boolean light,boolean solid,boolean bw){this.light=light;this.solid=solid;this.bw=bw;}
+  public void draw(Canvas c){Rect b=getBounds();c.save();c.translate(b.left,b.top);paint(c,b.width(),b.height(),0);c.restore();}
+  void paint(Canvas c,float w,float h,float blur){
+   int[] colors=bw?BW:light?LIGHT:DARK;
+   p.setColor(bw?0xff000000:light?0xffeff5ff:0xff0a1424);c.drawRect(0,0,w,h,p);
+   if(solid||bw||w<=0||h<=0)return;
+   boolean update=blur>0&&(w!=cachedW||h!=cachedH||blur!=cachedBlur);
+   orb(c,0,w*.99f,h*.19f,w*.68f,blur,colors[0],update);
+   orb(c,1,w*.11f,h*.91f,w*.72f,blur,colors[1],update);
+   orb(c,2,w*1.16f,h*.97f,w*.49f,blur,colors[2],update);
+   if(update){cachedW=w;cachedH=h;cachedBlur=blur;}
+  }
+  private void orb(Canvas c,int i,float x,float y,float r,float blur,int color,boolean update){
+   if(blur<=0){p.setColor(color);c.drawCircle(x,y,r,p);return;}
+   float extent=r+blur;
+   if(update)orbs[i]=new RadialGradient(x,y,extent,new int[]{color,color,(color&0xffffff)|0x80000000,color&0xffffff},new float[]{0,Math.max(0,(r-blur)/extent),r/extent,1},Shader.TileMode.CLAMP);
+   p.setColor(Color.WHITE);p.setShader(orbs[i]);c.drawCircle(x,y,extent,p);p.setShader(null);
+  }
+  public void setAlpha(int a){}public void setColorFilter(ColorFilter f){}public int getOpacity(){return PixelFormat.OPAQUE;}
+ }
+ static class Scene33 {
+  static Object create(){return new RuntimeShader("uniform float2 sceneSize;"+LiquidSurface.SCENE+"half4 main(float2 p){return half4(scene(p,sceneSize,0.),1.);}");}
+  static void draw(Object value,Canvas c,Paint p,Rect b,boolean light){RuntimeShader shader=(RuntimeShader)value;shader.setFloatUniform("lightMode",light?1f:0f);shader.setFloatUniform("sceneSize",Math.max(1,b.width()),Math.max(1,b.height()));p.setShader(shader);c.drawRect(b,p);p.setShader(null);}
+ }
+ static class FocusRing extends View {
+  final Paint p=new Paint(3);float progress;
+  FocusRing(Context c){super(c);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
+  void update(float value){float next=Math.max(0,Math.min(1,value));if(Math.abs(next-progress)<.0001f)return;progress=next;invalidate();}
+  protected void onDraw(Canvas c){float side=Math.min(getWidth(),getHeight()),r=side*.43f,x=getWidth()/2f,y=getHeight()/2f;p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(getContext(),5));p.setStrokeCap(Paint.Cap.ROUND);p.setColor(0x408f8fb0);c.drawCircle(x,y,r,p);p.setShader(new SweepGradient(x,y,AppAppearance.light(getContext())?new int[]{0xff007aff,0xff005fcc,0xff58a5ff}:new int[]{0xffc3e0ff,0xff74b8ff,0xff4794ec},null));c.drawArc(x-r,y-r,x+r,y+r,-90,360*progress,false,p);p.setShader(null);p.setColor(0x38cdd8fa);p.setStrokeWidth(dp(getContext(),1));c.drawCircle(x,y,r+dp(getContext(),11),p);p.setStyle(Paint.Style.FILL);}
+ }
+ static class Icon extends View {
+  final Paint p=new Paint(3);final String kind;int color;
+  Icon(Context c,String kind,int color){super(c);this.kind=kind;this.color=color;setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
+  void setColor(int value){if(color!=value){color=value;invalidate();}}
+  protected void onDraw(Canvas c){super.onDraw(c);c.save();float size=Math.min(getWidth(),getHeight());c.translate((getWidth()-size)/2,(getHeight()-size)/2);c.scale(size/24,size/24);p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);Path a=new Path();
+   if(kind.equals("Today")){a.moveTo(3,11);a.lineTo(12,3);a.lineTo(21,11);a.moveTo(5,10);a.lineTo(5,21);a.lineTo(10,21);a.lineTo(10,15);a.lineTo(14,15);a.lineTo(14,21);a.lineTo(19,21);a.lineTo(19,10);c.drawPath(a,p);}
+   else if(kind.equals("Tests")){c.drawRoundRect(5,4,19,21,3,3,p);c.drawLine(9,4,15,4,p);a.moveTo(8,12);a.lineTo(11,15);a.lineTo(16,9);c.drawPath(a,p);c.drawLine(8,17,16,17,p);}
+   else if(kind.equals("Blocking")){a.moveTo(12,3);a.lineTo(20,6);a.lineTo(19,14);a.quadTo(17,19,12,22);a.quadTo(6,19,5,14);a.lineTo(4,6);a.close();c.drawPath(a,p);a.reset();a.moveTo(8,12);a.lineTo(11,15);a.lineTo(16,9);c.drawPath(a,p);}
+   else if(kind.equals("Planner")){c.drawRoundRect(3,5,21,21,4,4,p);c.drawLine(3,10,21,10,p);c.drawLine(8,3,8,7,p);c.drawLine(16,3,16,7,p);c.drawLine(8,14,10,14,p);c.drawLine(14,14,16,14,p);c.drawLine(8,18,10,18,p);}
+   else if(kind.equals("Activity")){c.drawLine(5,20,5,13,p);c.drawLine(12,20,12,5,p);c.drawLine(19,20,19,9,p);c.drawCircle(5,8,1,p);}
+   else if(kind.equals("Settings")){c.drawLine(4,7,20,7,p);c.drawLine(4,17,20,17,p);p.setStyle(Paint.Style.FILL);p.setColor(AppAppearance.ground(getContext()));c.drawCircle(9,7,3,p);c.drawCircle(16,17,3,p);p.setColor(color);p.setStyle(Paint.Style.STROKE);c.drawCircle(9,7,3,p);c.drawCircle(16,17,3,p);}
+   else if(kind.equals("play")){a.moveTo(9,5);a.lineTo(19,12);a.lineTo(9,19);a.close();c.drawPath(a,p);}
+   else {c.drawCircle(12,12,8,p);c.drawLine(12,8,12,16,p);c.drawLine(8,12,16,12,p);}c.restore();
+  }
+ }
+ static class Medal extends View {
+  final Paint p=new Paint(3);final int hours;final boolean earned;
+  Medal(Context c,int h,boolean e){super(c);hours=h;earned=e;setContentDescription(h+" focused hours · "+(e?"earned":"locked"));}
+  protected void onDraw(Canvas c){float w=getWidth(),h=getHeight(),r=Math.min(w,h)*.31f,x=w/2,y=h*.43f;
+   p.setColor(0x0d513b93);c.drawOval(x-r,y+r*.9f,x+r,y+r*1.14f,p);
+   Path ribbon=new Path();ribbon.moveTo(x-r*.64f,y);ribbon.lineTo(x-r*.85f,y+r*1.17f);ribbon.lineTo(x-r*.3f,y+r*.96f);ribbon.lineTo(x,y+r*1.3f);ribbon.lineTo(x+r*.2f,y);ribbon.close();p.setColor(earned?0xffaa8de7:0xffdcd9e5);c.drawPath(ribbon,p);
+   p.setShader(new LinearGradient(x-r,y-r,x+r,y+r,earned?new int[]{0xfffff4c9,0xffbb8032,0xffffe29b,0xffb47a31}:new int[]{0xfff4f1fa,0xffc4bcd9,0xffefebf7,0xffada2c5},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r,p);p.setShader(null);
+   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(r*.035f);p.setColor(0x99ffffff);c.drawCircle(x,y,r*.87f,p);c.drawCircle(x,y,r*.76f,p);p.setStyle(Paint.Style.FILL);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(font(getContext(),true));p.setTextSize(r*.46f);p.setColor(earned?0xff724619:0xff766788);c.drawText(String.valueOf(hours),x,y+r*.06f,p);p.setTextSize(r*.18f);c.drawText("FOCUSED HOURS",x,y+r*.34f,p);
+   p.setColor(earned?VIOLET:MUTED);p.setTextSize(Math.min(14,r*.23f));c.drawText(earned?"Achievement unlocked":"Your next chapter",x,h*.97f,p);
+  }
+ }
+}

@@ -1,0 +1,70 @@
+# Motion catalog — 189 connected treatments
+
+125 previous treatments plus 64 new bindings (32 keyboard focus cues and 32 preference-change responses). View, search, preview or export the full catalog from Settings → Appearance → Motion studio. Reduced motion always takes priority.
+
+- 126: Higher contrast · keyboard focus; `#studio-contrastBoost`; `focus`; 220 ms.
+- 127: Solid panels / reduce transparency · keyboard focus; `#studio-solidPanels`; `focus`; 220 ms.
+- 128: Larger buttons and touch targets · keyboard focus; `#studio-largeTargets`; `focus`; 220 ms.
+- 129: High visibility keyboard focus · keyboard focus; `#studio-strongFocus`; `focus`; 220 ms.
+- 130: Underline links · keyboard focus; `#studio-underlineLinks`; `focus`; 220 ms.
+- 131: Reading width · keyboard focus; `#studio-readingWidth`; `focus`; 220 ms.
+- 132: Line height · keyboard focus; `#studio-lineSpacing`; `focus`; 220 ms.
+- 133: Letter spacing (em) · keyboard focus; `#studio-letterSpacing`; `focus`; 220 ms.
+- 134: Word spacing (em) · keyboard focus; `#studio-wordSpacing`; `focus`; 220 ms.
+- 135: Text weight · keyboard focus; `#studio-bodyWeight`; `focus`; 220 ms.
+- 136: Heading weight · keyboard focus; `#studio-headingWeight`; `focus`; 220 ms.
+- 137: Separate letter ligatures · keyboard focus; `#studio-disableLigatures`; `focus`; 220 ms.
+- 138: Hide decorative artwork · keyboard focus; `#studio-hideDecorations`; `focus`; 220 ms.
+- 139: Pointer reading guide · keyboard focus; `#studio-readingGuide`; `focus`; 220 ms.
+- 140: Reading guide height · keyboard focus; `#studio-guideSize`; `focus`; 220 ms.
+- 141: 24-hour dashboard clock · keyboard focus; `#studio-clock24`; `focus`; 220 ms.
+- 142: Hide dashboard clock · keyboard focus; `#studio-hideClock`; `focus`; 220 ms.
+- 143: Hide greeting accent · keyboard focus; `#studio-hideHeroAccent`; `focus`; 220 ms.
+- 144: Silence optional status announcements · keyboard focus; `#studio-quietAnnouncements`; `focus`; 220 ms.
+- 145: Keep navigation visible while scrolling · keyboard focus; `#studio-stickyToolbar`; `focus`; 220 ms.
+- 146: Compact navigation labels · keyboard focus; `#studio-compactNav`; `focus`; 220 ms.
+- 147: Prioritize the focus timer · keyboard focus; `#studio-focusLayout`; `focus`; 220 ms.
+- 148: Page panel text size (%) · keyboard focus; `#studio-widgetScale`; `focus`; 220 ms.
+- 149: Page panel opacity (%) · keyboard focus; `#studio-widgetOpacity`; `focus`; 220 ms.
+- 150: Page panel: show daily goal · keyboard focus; `#studio-widgetShowGoal`; `focus`; 220 ms.
+- 151: Page panel: show tasks · keyboard focus; `#studio-widgetShowTasks`; `focus`; 220 ms.
+- 152: Page panel: show study links · keyboard focus; `#studio-widgetShowLinks`; `focus`; 220 ms.
+- 153: Hide page button during fullscreen · keyboard focus; `#studio-widgetHideFullscreen`; `focus`; 220 ms.
+- 154: Animation duration (%) · keyboard focus; `#studio-motionDuration`; `focus`; 220 ms.
+- 155: Hover animations · keyboard focus; `#studio-motionHover`; `focus`; 220 ms.
+- 156: Button press animations · keyboard focus; `#studio-motionPress`; `focus`; 220 ms.
+- 157: View entrance animations · keyboard focus; `#studio-motionEntrance`; `focus`; 220 ms.
+- 158: Higher contrast · adjusted; `#studio-contrastBoost`; `change`; 260 ms.
+- 159: Solid panels / reduce transparency · adjusted; `#studio-solidPanels`; `change`; 260 ms.
+- 160: Larger buttons and touch targets · adjusted; `#studio-largeTargets`; `change`; 260 ms.
+- 161: High visibility keyboard focus · adjusted; `#studio-strongFocus`; `change`; 260 ms.
+- 162: Underline links · adjusted; `#studio-underlineLinks`; `change`; 260 ms.
+- 163: Reading width · adjusted; `#studio-readingWidth`; `change`; 260 ms.
+- 164: Line height · adjusted; `#studio-lineSpacing`; `change`; 260 ms.
+- 165: Letter spacing (em) · adjusted; `#studio-letterSpacing`; `change`; 260 ms.
+- 166: Word spacing (em) · adjusted; `#studio-wordSpacing`; `change`; 260 ms.
+- 167: Text weight · adjusted; `#studio-bodyWeight`; `change`; 260 ms.
+- 168: Heading weight · adjusted; `#studio-headingWeight`; `change`; 260 ms.
+- 169: Separate letter ligatures · adjusted; `#studio-disableLigatures`; `change`; 260 ms.
+- 170: Hide decorative artwork · adjusted; `#studio-hideDecorations`; `change`; 260 ms.
+- 171: Pointer reading guide · adjusted; `#studio-readingGuide`; `change`; 260 ms.
+- 172: Reading guide height · adjusted; `#studio-guideSize`; `change`; 260 ms.
+- 173: 24-hour dashboard clock · adjusted; `#studio-clock24`; `change`; 260 ms.
+- 174: Hide dashboard clock · adjusted; `#studio-hideClock`; `change`; 260 ms.
+- 175: Hide greeting accent · adjusted; `#studio-hideHeroAccent`; `change`; 260 ms.
+- 176: Silence optional status announcements · adjusted; `#studio-quietAnnouncements`; `change`; 260 ms.
+- 177: Keep navigation visible while scrolling · adjusted; `#studio-stickyToolbar`; `change`; 260 ms.
+- 178: Compact navigation labels · adjusted; `#studio-compactNav`; `change`; 260 ms.
+- 179: Prioritize the focus timer · adjusted; `#studio-focusLayout`; `change`; 260 ms.
+- 180: Page panel text size (%) · adjusted; `#studio-widgetScale`; `change`; 260 ms.
+- 181: Page panel opacity (%) · adjusted; `#studio-widgetOpacity`; `change`; 260 ms.
+- 182: Page panel: show daily goal · adjusted; `#studio-widgetShowGoal`; `change`; 260 ms.
+- 183: Page panel: show tasks · adjusted; `#studio-widgetShowTasks`; `change`; 260 ms.
+- 184: Page panel: show study links · adjusted; `#studio-widgetShowLinks`; `change`; 260 ms.
+- 185: Hide page button during fullscreen · adjusted; `#studio-widgetHideFullscreen`; `change`; 260 ms.
+- 186: Animation duration (%) · adjusted; `#studio-motionDuration`; `change`; 260 ms.
+- 187: Hover animations · adjusted; `#studio-motionHover`; `change`; 260 ms.
+- 188: Button press animations · adjusted; `#studio-motionPress`; `change`; 260 ms.
+- 189: View entrance animations · adjusted; `#studio-motionEntrance`; `change`; 260 ms.
+
+The original 125 bindings are documented in MOTION-125.md. These are target/trigger variations using shared motion recipes, not 189 distinct animation engines.

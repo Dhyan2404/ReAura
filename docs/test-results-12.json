@@ -1,0 +1,31 @@
+{
+  "release": "12.0.0",
+  "extension": "16.0.0",
+  "date": "2026-10-18",
+  "checks": {
+    "javascript": 63,
+    "androidCore": 48,
+    "androidEngine": 14,
+    "accessBudget": 25,
+    "windowsProductionBackend": 20,
+    "browserUi": 47,
+    "browserOpticalGlass": 13,
+    "browserPageOverlay": 17,
+    "nativeShaderCompilation": 2,
+    "androidTrackingPrivacy": 4,
+    "browserPolishInteractions": 14,
+    "offscreenSignOutLifecycle": 14,
+    "browserReferenceRegression": 14
+  },
+  "automatedChecksPassed": 295,
+  "browserRendering": "Chrome headless shell; software WebGL2 (SwiftShader), plus separate CSS-only layout matrix",
+  "installedChromeSmoke": "Not rerun; v10 attempt blocked before browser startup by host Unix-domain socket restrictions. Excluded from passing counts.",
+  "selfContainedLauncherSmoke": "Not executed on Windows; x64 PE architecture, GUI subsystem, launcher binding and all packaged dependencies validated",
+  "androidSignature": "Verified; original certificate retained",
+  "windowsRuntime": "Microsoft.NETCore.App + Microsoft.WindowsDesktop.App 8.0.32 win-x64; untrimmed",
+  "nativeHardwareTested": false,
+  "productionFirebaseGeminiTested": false,
+  "backendDeployed": false,
+  "windowsTestAdapter": "Linux test runner replaces DPAPI with a test-only identity adapter; native DPAPI encryption itself remains untested.",
+  "offscreenTestAdapter": "Production offscreen code executed with isolated Firebase and transport adapters; no production account requests."
+}

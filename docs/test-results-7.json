@@ -1,0 +1,24 @@
+{
+  "versions": {
+    "android": "7.0.0",
+    "windows": "7.0.0",
+    "extension": "11.0.0"
+  },
+  "checks": {
+    "shared": 50,
+    "nativeCore": 38,
+    "nativeEngine": 14,
+    "nativeHTTP": 12,
+    "nativeLive": 4,
+    "nativeWindows": 12,
+    "primaryRules": 7,
+    "securitySync": 21,
+    "extensionBrowser": 6,
+    "extensionLegacyBrowser": 6,
+    "nativeLegacyEnrollment": 3
+  },
+  "total": 173,
+  "physicalAndroidTested": false,
+  "physicalWindowsTested": false,
+  "productionRulesDeployed": false
+}

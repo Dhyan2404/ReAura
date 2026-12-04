@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0B1224"/>
+      <stop offset="0.55" stop-color="#16274C"/>
+      <stop offset="1" stop-color="#281C4D"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="28" y1="27" x2="81" y2="81" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#7DD3FC"/>
+      <stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+    <linearGradient id="star" x1="34" y1="34" x2="74" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.6" stop-color="#E0F2FE"/>
+      <stop offset="1" stop-color="#93C5FD"/>
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" rx="26" fill="url(#bg)"/>
+  <circle cx="54" cy="54" r="31" fill="none" stroke="#67E8F9" stroke-opacity="0.3" stroke-width="2.4"/>
+  <path d="M54,27 A27,27 0,1 1,28 62" fill="none" stroke="url(#ring)" stroke-width="4.8" stroke-linecap="round"/>
+  <path d="M54,34 C55.6,45.5 62.5,52.4 74,54 C62.5,55.6 55.6,62.5 54,74 C52.4,62.5 45.5,55.6 34,54 C45.5,52.4 52.4,45.5 54,34 Z" fill="url(#star)"/>
+  <circle cx="71" cy="34" r="3.2" fill="#67E8F9"/>
+</svg>

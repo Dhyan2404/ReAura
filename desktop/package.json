@@ -1,0 +1,9 @@
+{
+  "name": "regain-dhyan",
+  "productName": "Regain Dhyan",
+  "version": "4.0.0",
+  "description": "Dhyan's personal focus companion",
+  "main": "main.cjs",
+  "author": "Dhyan Patel",
+  "license": "UNLICENSED"
+}
