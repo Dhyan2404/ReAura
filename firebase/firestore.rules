@@ -214,16 +214,18 @@ service cloud.firestore {
     //   - name: string (required, 1..60 chars)
     //   - totalMinutes: number (required, 0..2000000)
     //   - weekMinutes: number (required, 0..20000)
+    //   - distractMinutes: number (optional, 0..2000000)
     //   - streak: int (required, 0..5000)
     //   - focusScore: int (required, 0..100)
     //   - updatedAt: number (required)
     // ===============================================================
     function validGlobalLeaderboardEntry(uid, data) {
-      return data.keys().hasOnly(['uid', 'name', 'totalMinutes', 'weekMinutes', 'streak', 'focusScore', 'updatedAt'])
+      return data.keys().hasOnly(['uid', 'name', 'totalMinutes', 'weekMinutes', 'distractMinutes', 'streak', 'focusScore', 'updatedAt'])
         && data.uid == uid
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
         && data.totalMinutes is number && data.totalMinutes >= 0 && data.totalMinutes <= 2000000
         && data.weekMinutes is number && data.weekMinutes >= 0 && data.weekMinutes <= 20000
+        && (!('distractMinutes' in data) || (data.distractMinutes is number && data.distractMinutes >= 0 && data.distractMinutes <= 2000000))
         && data.streak is int && data.streak >= 0 && data.streak <= 5000
         && data.focusScore is int && data.focusScore >= 0 && data.focusScore <= 100
         && data.updatedAt is number;

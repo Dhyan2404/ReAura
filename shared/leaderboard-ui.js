@@ -51,77 +51,89 @@ export function buildLeaderboardData(records = {}, rangeDays = 7) {
   return { totalStudyMs, totalDistractMs, focusScore, rankBadge, topStudy, topDistract, deviceRank };
 }
 
+function resolveDistractMinutes(u) {
+  if (Number.isFinite(Number(u.distractMinutes))) return Math.max(0, Math.round(Number(u.distractMinutes)));
+  const focusMin = Math.max(0, Number(u.totalMinutes) || 0);
+  const score = Number.isFinite(Number(u.focusScore)) ? Math.max(1, Math.min(100, Number(u.focusScore))) : 100;
+  if (score >= 100 || focusMin <= 0) return 0;
+  return Math.round((focusMin * (100 - score)) / score);
+}
+
+export function pickSpotlightUsers(globalUsers = [], localData = {}) {
+  const normalized = (Array.isArray(globalUsers) ? globalUsers : [])
+    .filter(u => u && u.name)
+    .map(u => ({
+      name: String(u.name || 'Student'),
+      isSelf: !!u.isSelf,
+      totalMinutes: Math.max(0, Math.round(Number(u.totalMinutes) || 0)),
+      distractMinutes: resolveDistractMinutes(u),
+      streak: Math.max(0, Math.round(Number(u.streak) || 0)),
+      focusScore: Number.isFinite(Number(u.focusScore)) ? Math.max(0, Math.min(100, Math.round(Number(u.focusScore)))) : 0
+    }));
+
+  if (!normalized.length) {
+    normalized.push({
+      name: 'You',
+      isSelf: true,
+      totalMinutes: Math.round((localData.totalStudyMs || 0) / 60000),
+      distractMinutes: Math.round((localData.totalDistractMs || 0) / 60000),
+      streak: 0,
+      focusScore: localData.focusScore || 0
+    });
+  }
+
+  const mostFocused = [...normalized].sort((a, b) =>
+    (b.totalMinutes - a.totalMinutes) || (b.focusScore - a.focusScore) || (b.streak - a.streak)
+  )[0];
+
+  const mostDistracted = [...normalized].sort((a, b) =>
+    (b.distractMinutes - a.distractMinutes) || (a.focusScore - b.focusScore) || (a.totalMinutes - b.totalMinutes)
+  )[0];
+
+  return { mostFocused, mostDistracted, count: normalized.length };
+}
+
 export function leaderboardHTML(records = {}, rangeDays = 7, globalUsers = []) {
   const d = buildLeaderboardData(records, rangeDays);
-  const maxStudy = Math.max(60000, ...(d.topStudy.map(x => x.ms)));
-  const maxDistract = Math.max(60000, ...(d.topDistract.map(x => x.ms)));
-  const users = Array.isArray(globalUsers) && globalUsers.length ? globalUsers : [];
+  const { mostFocused, mostDistracted, count } = pickSpotlightUsers(globalUsers, d);
+  const focusBeam = Math.max(12, Math.min(100, mostFocused.focusScore || (mostFocused.totalMinutes > 0 ? 88 : 14)));
+  const distractShare = mostDistracted.totalMinutes + mostDistracted.distractMinutes > 0
+    ? Math.round((mostDistracted.distractMinutes / Math.max(1, mostDistracted.totalMinutes + mostDistracted.distractMinutes)) * 100)
+    : 0;
+  const distractBeam = mostDistracted.distractMinutes > 0 ? Math.max(18, Math.min(100, distractShare || 55)) : 8;
 
   return `
-    ${users.length ? `<section class="card">
-      <div class="card-header">
-        <div>
-          <span class="eyebrow">GLOBAL LEADERBOARD (${users.length} ${users.length === 1 ? 'USER' : 'USERS'})</span>
-          <h2>Top Focused Students</h2>
-        </div>
-        <span class="pill">${users.length} ${users.length === 1 ? 'Person' : 'People'}</span>
-      </div>
-      ${users.map((u, idx) => `
-        <div class="lb-row">
-          <span class="lb-rank">#${idx + 1}</span>
-          <div class="lb-meta">
-            <div class="lb-line"><strong>${esc(u.name || 'Student')}${u.isSelf ? ' (You)' : ''}</strong><span>${formatMinutes(u.totalMinutes || 0)} · ${u.streak || 0}d streak · ${u.focusScore || 0}%</span></div>
-          </div>
-        </div>
-      `).join('')}
-    </section>` : ''}
     <section class="card">
       <div class="card-header">
         <div>
-          <span class="eyebrow">FOCUS &amp; DISTRACTION LEADERBOARD (LAST ${rangeDays} DAYS)</span>
-          <h2>${esc(d.rankBadge)} · ${d.focusScore}% focus share</h2>
+          <span class="eyebrow">GLOBAL SPOTLIGHT LEADERBOARD</span>
+          <h2>Focus Champion vs Most Distracted</h2>
         </div>
-        <div class="inline-row">
-          <span class="pill">Study: ${formatMinutes(d.totalStudyMs / 60000)}</span>
-          <span class="pill">Distraction: ${formatMinutes(d.totalDistractMs / 60000)}</span>
-        </div>
+        <span class="pill">${count} ${count === 1 ? 'Person' : 'People'}</span>
       </div>
-      <div class="two-col">
-        <div>
-          <h3>Study &amp; Productive Leaders</h3>
-          ${d.topStudy.length ? d.topStudy.map((x, idx) => `
-            <div class="lb-row">
-              <span class="lb-rank">#${idx + 1}</span>
-              <div class="lb-meta">
-                <div class="lb-line"><strong>${esc(x.name)}</strong><span>${formatMinutes(x.ms / 60000)}</span></div>
-                <div class="progress-track"><span style="width:${Math.max(4, Math.round(x.ms / maxStudy * 100))}%"></span></div>
-              </div>
-            </div>
-          `).join('') : '<div class="empty">Start study sessions to populate study leaders.</div>'}
-        </div>
-        <div>
-          <h3>Distraction Leaders (Watchlist)</h3>
-          ${d.topDistract.length ? d.topDistract.map((x, idx) => `
-            <div class="lb-row lb-warn">
-              <span class="lb-rank">#${idx + 1}</span>
-              <div class="lb-meta">
-                <div class="lb-line"><strong>${esc(x.name)}</strong><span>${formatMinutes(x.ms / 60000)}</span></div>
-                <div class="progress-track"><span style="width:${Math.max(4, Math.round(x.ms / maxDistract * 100))}%"></span></div>
-              </div>
-            </div>
-          `).join('') : '<div class="empty">Zero distractions tracked in this period!</div>'}
-        </div>
-      </div>
-    </section>
+      <div class="two-col" style="margin-top:8px">
+        <article style="padding:22px;border-radius:22px;border:1px solid rgba(92,236,180,0.42);background:linear-gradient(145deg, rgba(38,208,144,0.16), rgba(90,185,255,0.10));box-shadow:inset 0 1px 1px rgba(255,255,255,0.28), 0 14px 36px rgba(10,32,26,0.18);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+            <span class="pill" style="background:rgba(46,216,148,0.22);border-color:rgba(92,236,180,0.45)">MOST TIME FOCUSED</span>
+            <span class="small muted">${mostFocused.streak}d streak</span>
+          </div>
+          <h3 style="margin:0 0 6px;font-size:21px">${esc(mostFocused.name)}${mostFocused.isSelf ? ' (You)' : ''}</h3>
+          <div style="font-size:32px;font-weight:800;letter-spacing:-0.03em;margin:6px 0 8px">${formatMinutes(mostFocused.totalMinutes)}</div>
+          <div class="progress-track" style="height:8px;margin-bottom:10px"><span style="width:${focusBeam}%;background:linear-gradient(90deg, #34d399, #60a5fa)"></span></div>
+          <div class="small muted">${mostFocused.focusScore}% focus share · Peak deep work</div>
+        </article>
 
-    <section class="card section-space">
-      <h3>Device &amp; Platform Leaderboard</h3>
-      ${d.deviceRank.length ? d.deviceRank.map((dev, idx) => `
-        <div class="schedule-row">
-          <strong>#${idx + 1}</strong>
-          <div style="flex:1"><strong>${esc(dev.name)}</strong><small>Study ${formatMinutes(dev.studyMs / 60000)} · Distraction ${formatMinutes(dev.distractMs / 60000)}</small></div>
-        </div>
-      `).join('') : '<div class="empty">Connected devices will rank here by net study time.</div>'}
+        <article style="padding:22px;border-radius:22px;border:1px solid rgba(255,126,142,0.42);background:linear-gradient(145deg, rgba(255,102,118,0.17), rgba(255,178,86,0.10));box-shadow:inset 0 1px 1px rgba(255,255,255,0.25), 0 14px 36px rgba(34,12,18,0.18);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+            <span class="pill" style="background:rgba(255,104,122,0.22);border-color:rgba(255,134,148,0.45)">MOST DISTRACTED</span>
+            <span class="small muted">${mostDistracted.distractMinutes > 0 ? distractShare + '% distraction' : 'All clear'}</span>
+          </div>
+          <h3 style="margin:0 0 6px;font-size:21px">${esc(mostDistracted.name)}${mostDistracted.isSelf ? ' (You)' : ''}</h3>
+          <div style="font-size:32px;font-weight:800;letter-spacing:-0.03em;margin:6px 0 8px">${formatMinutes(mostDistracted.distractMinutes)}</div>
+          <div class="progress-track" style="height:8px;margin-bottom:10px"><span style="width:${distractBeam}%;background:linear-gradient(90deg, #fb7185, #fbbf24)"></span></div>
+          <div class="small muted">${mostDistracted.distractMinutes > 0 ? `${mostDistracted.focusScore}% focus share · Needs stronger blocking` : 'Zero distractions logged in this period'}</div>
+        </article>
+      </div>
     </section>
   `;
 }

@@ -13,7 +13,7 @@ import {
   buildBacklogTaskSync,
   buildLocalWeeklyStudyPlan
 } from '../shared/jee-syllabus.js';
-import { buildLeaderboardData } from '../shared/leaderboard-ui.js';
+import { buildLeaderboardData, pickSpotlightUsers, leaderboardHTML } from '../shared/leaderboard-ui.js';
 import { loadToolsState, saveToolsState, daysUntilExam, defaultToolsState } from '../shared/todo-ai-ui.js';
 import { generateJeeTestPaper, evaluateJeeTest } from '../shared/jee-question-bank.js';
 import { extractBatchesFromText, parseOfflineTimetableText } from '../shared/timetable-pdf.js';
@@ -163,4 +163,21 @@ test('generateJeeTestPaper and evaluateJeeTest build MCQ + Integer sections and 
   assert.equal(res.score, 4);
   assert.ok(res.estAir >= 1);
   assert.ok(res.recommendations.length >= 1);
+});
+
+test('pickSpotlightUsers & leaderboardHTML display only Most Time Focused and Most Distracted people', () => {
+  const users = [
+    { name: 'Aarav', totalMinutes: 1200, distractMinutes: 40, streak: 9, focusScore: 97 },
+    { name: 'Rohan', totalMinutes: 300, distractMinutes: 260, streak: 2, focusScore: 54 },
+    { name: 'Mira', totalMinutes: 600, distractMinutes: 10, streak: 5, focusScore: 98, isSelf: true }
+  ];
+  const spot = pickSpotlightUsers(users);
+  assert.equal(spot.mostFocused.name, 'Aarav');
+  assert.equal(spot.mostDistracted.name, 'Rohan');
+  const html = leaderboardHTML({}, 7, users);
+  assert.ok(html.includes('MOST TIME FOCUSED'));
+  assert.ok(html.includes('MOST DISTRACTED'));
+  assert.ok(html.includes('Aarav'));
+  assert.ok(html.includes('Rohan'));
+  assert.ok(!html.includes('Mira'));
 });

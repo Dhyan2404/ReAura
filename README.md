@@ -1,18 +1,20 @@
-# ReAura (v4.0)
+# ReAura (v4.1)
 
-Liquid-glass JEE study planner, NTA/focus timer, on-device app blocker, 2D PDF timetable importer, and cross-device cloud sync across Android, Desktop, Web, and Browser Extension.
+Liquid-glass JEE study planner, live focus timer, on-device app & Shorts blocker, 2D PDF timetable importer, adaptive system themes, and Focus Champion vs Most Distracted Spotlight Leaderboard across Android, Desktop, Web, and Browser Extension.
 
 ## Key Features
-- **Apple-style Animated Intro & Mini Tutorial**: Writes *hello* → *नमस्ते* (using `SF-Hello` vector strokes) → *Made by Dhyan* with an interactive 4-step app tutorial (and *Skip tutorial* / *Replay welcome transition* in Settings).
-- **Super Battery Saver**: Stops background polling, sync, and Accessibility inspection when closed (0% background drain) while preserving timer progress in Cloud Firestore + `AlarmManager` across multi-hour gaps.
-- **2D Coordinate PDF Timetable Importer**: Matches target batch rows (`FR05`) directly to upper time headers and Day/Date columns while skipping gone dates.
-- **On-Device App, Shorts & Reels Blocking**: Blocks selected apps, YouTube Shorts, and Instagram Reels with an Android *"Restricted setting"* setup guide. All usage/blocking checks stay on-device.
-- **Cross-Device & Multi-Phone Sync**: Sign in with Google or pair two Android phones / PC / browser using scannable QR codes (`ZXing`), plus a **Global Community Leaderboard**.
-- **In-App GitHub Updater**: Displays an update badge beside *ReAura* when a newer GitHub release `.apk` is published.
+- **Nano Banana Liquid Glass Welcome & 5-Step Interactive Tutorial**: Translucent frosted *hello* → *नमस्ते* (`SF-Hello`) handwriting with active tip gleam, optical blur-to-sharp *Made by Dhyan* reveal, and a live playable 5-step tutorial covering **Time & Focus Timer**, **On-Device Blocking**, **JEE Syllabus & FR05 Timetable**, **System Theme & Liquid Glass**, and **Spotlight Leaderboard** (with *Skip tutorial* & Settings replay).
+- **Spotlight Leaderboard (Most Focused vs Most Distracted)**: Highlights the **#1 Most Time Focused** champion and the **Most Distracted** person side-by-side with live Cloud Firestore totals.
+- **System Themes & Liquid Glass Frost**: Instant switching between **System**, **Dark**, **Light**, and **Black & White OLED** themes with adjustable glass blur.
+- **Super Battery Saver**: Stops background polling, sync, and Accessibility inspection when closed (0% background drain) while preserving timer progress in Cloud Firestore + `AlarmManager`.
+- **2D Coordinate PDF Timetable Importer & JEE Syllabus**: Matches weekly coaching PDFs strictly to your `FR05` batch row and tracks 10+ subtopics per JEE chapter.
+- **On-Device App, Shorts & Reels Blocking**: Blocks chosen apps, YouTube Shorts, and Instagram Reels locally with zero screen content uploaded.
+- **Cross-Device & Multi-Phone QR Sync**: Sign in with Google or scan `ZXing` QR codes across two Android phones, PC, or browser.
+- **In-App GitHub Updater**: Displays an update badge beside *ReAura* whenever a newer GitHub release `.apk` is available.
 
 ## Repository Layout
 - `android/` — Native Android app (`com.dhyan.regain.v4`), builds via `build-android.py`
-- `shared/` — Shared Web/Desktop UI, 2D PDF importer, syllabus catalog, question bank, and intro animation
+- `shared/` — Shared Web/Desktop UI, 2D PDF importer, syllabus catalog, question bank, Spotlight Leaderboard, and Liquid Glass intro
 - `extension/` — Chrome/Edge MV3 companion extension
 - `desktop/` & `windows-compact/` — Desktop / Windows companion
 - `backend/` — Gemini / Cloud AI helpers

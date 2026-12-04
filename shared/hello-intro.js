@@ -20,28 +20,34 @@ const HELLO_HI_PATHS = [
 
 const TUTORIAL_SLIDES = [
   {
-    eyebrow: 'FOCUS TIMER & SUPER BATTERY SAVER',
-    title: 'Stay in flow with zero drain',
-    body: 'Switch seamlessly between Pomodoro, Deep Focus, and Stopwatch. With Super Battery Saver ON, timers sync to the cloud and compute exact elapsed time when you reopen ReAura.',
+    eyebrow: 'TIME & FOCUS TIMER',
+    title: 'Track study time effortlessly',
+    body: 'See live session time in 12h or 24h clock format across Pomodoro, Deep Focus, and Stopwatch. Super Battery Saver keeps 0% drain.',
     kind: 'focus'
   },
   {
-    eyebrow: 'ON-DEVICE APP BLOCKING',
-    title: 'Block distractions privately',
-    body: 'Block selected apps, YouTube Shorts, and Instagram Reels. Your data stays on your device — no messages, passwords, or screen content are ever uploaded.',
+    eyebrow: 'ON-DEVICE BLOCKING',
+    title: 'Block Shorts, Reels & distractions',
+    body: 'Lock distracting apps, YouTube Shorts, and Instagram Reels when a timer runs. Blocking checks stay 100% private on your phone.',
     kind: 'privacy'
   },
   {
-    eyebrow: '2D PDF TIMETABLE & JEE SYLLABUS',
-    title: 'Smart FR05 Schedule & 10+ Topics',
-    body: 'Import your weekly coaching PDF matched strictly to your batch row, tick off 10+ subtopics per chapter, and turn backlogs into daily To-Dos.',
+    eyebrow: 'JEE SYLLABUS & FR05 TIMETABLE',
+    title: 'Your entire JEE syllabus mapped',
+    body: 'Match weekly coaching PDFs directly to your FR05 batch row, tick off 10+ topics per chapter, and queue backlogs straight to To-Dos.',
     kind: 'syllabus'
   },
   {
-    eyebrow: 'CLOUD SYNC & GLOBAL LEADERBOARD',
-    title: 'Connect devices & track rank',
-    body: 'Sign in with Gmail or scan a QR code between phones and PC to sync everything live, and climb the Global Community Leaderboard.',
-    kind: 'sync'
+    eyebrow: 'SYSTEM THEME & LIQUID GLASS',
+    title: 'Adapts to your look',
+    body: 'Switch seamlessly between System, Dark, Light, or Black & White OLED contrast paired with adjustable frosted Liquid Glass.',
+    kind: 'theme'
+  },
+  {
+    eyebrow: 'SPOTLIGHT LEADERBOARD',
+    title: 'Most Focused vs Most Distracted',
+    body: 'Our redesigned Leaderboard spotlights ONLY the #1 Most Time Focused champion and the Most Distracted person across synced devices.',
+    kind: 'leaderboard'
   }
 ];
 
@@ -211,14 +217,14 @@ export function playHelloIntro({ force = false, onDone } = {}) {
 
     <div id="hello-stage-2" style="position:absolute;inset:0;z-index:2;display:grid;place-items:center;opacity:0;transform:scale(0.95);pointer-events:none;transition:opacity 650ms cubic-bezier(0.22,1,0.36,1), transform 650ms cubic-bezier(0.22,1,0.36,1), filter 650ms ease;padding:24px;">
       <div id="made-by-capsule" class="reaura-liquid-capsule" style="text-align:center;max-width:440px;width:100%;">
-        <div style="font-size:11px;letter-spacing:0.34em;text-transform:uppercase;color:rgba(210,228,255,0.72);margin-bottom:14px">REAURA · V4.0</div>
+        <div style="font-size:11px;letter-spacing:0.34em;text-transform:uppercase;color:rgba(210,228,255,0.72);margin-bottom:14px">REAURA · V4.1</div>
         <div id="made-by-title" class="reaura-glass-title">Made by Dhyan</div>
         <div style="margin-top:12px;font-size:14px;color:rgba(222,235,255,0.78);letter-spacing:0.01em">Your next good hour</div>
       </div>
     </div>
 
     <div id="hello-stage-3" style="position:absolute;inset:0;z-index:3;display:grid;place-items:center;opacity:0;transform:translateY(20px) scale(0.96);pointer-events:none;transition:opacity 580ms cubic-bezier(0.22,1,0.36,1), transform 580ms cubic-bezier(0.22,1,0.36,1);padding:20px;">
-      <div class="reaura-liquid-capsule sheen-active" style="max-width:468px;width:100%;padding:26px;">
+      <div id="tut-glass-shell" class="reaura-liquid-capsule sheen-active" style="max-width:472px;width:100%;padding:26px;transition:background 320ms ease, border-color 320ms ease, color 320ms ease;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
           <div id="tut-eyebrow" style="font-size:11px;letter-spacing:0.14em;font-weight:600;color:rgba(164,218,255,0.92)"></div>
           <div id="tut-dots" style="display:flex;gap:5px;align-items:center"></div>
@@ -283,48 +289,69 @@ export function playHelloIntro({ force = false, onDone } = {}) {
 
   // Interactive tutorial sandbox state
   const demo = {
-    preset: '25m Pomodoro',
+    preset: '25m Focus',
+    clock24: false,
     batterySaver: true,
     shields: { shorts: true, reels: true, apps: true },
     subject: 'Physics',
-    topicsDone: { Electrostatics: true, 'Rotational Motion': false, 'Wave Optics': false },
-    syncMode: 'rank',
-    rank: 42
+    topicsDone: { Electrostatics: true, 'Rotational Motion': true, 'Wave Optics': false },
+    theme: 'System',
+    focusHours: 14
+  };
+
+  const applyTutThemePreview = (themeName) => {
+    const shell = root.querySelector('#tut-glass-shell');
+    if (!shell) return;
+    if (themeName === 'Light') {
+      shell.style.background = 'linear-gradient(150deg, rgba(242,248,255,0.88), rgba(214,232,255,0.78))';
+      shell.style.borderColor = 'rgba(255,255,255,0.85)';
+      shell.style.color = '#0d1b36';
+    } else if (themeName === 'Black & White') {
+      shell.style.background = 'linear-gradient(150deg, rgba(16,16,16,0.92), rgba(6,6,6,0.94))';
+      shell.style.borderColor = 'rgba(255,255,255,0.52)';
+      shell.style.color = '#ffffff';
+    } else {
+      shell.style.background = '';
+      shell.style.borderColor = '';
+      shell.style.color = '';
+    }
   };
 
   const renderInteractiveBox = (kind) => {
     const box = root.querySelector('#tut-interactive');
     if (!box) return;
     if (kind === 'focus') {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: !demo.clock24 });
+      const timerTxt = demo.preset === '25m Focus' ? '25:00' : demo.preset === '50m Deep' ? '50:00' : '01:14:22';
       box.innerHTML = `
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(195,220,255,0.68);margin-bottom:8px">Try live · Choose mode & Battery Saver</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-          ${['25m Pomodoro', '50m Deep Focus', 'Stopwatch'].map(m => `<button type="button" class="reaura-tut-chip ${demo.preset === m ? 'active' : ''}" data-preset="${m}">${m}</button>`).join('')}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;opacity:0.75">LIVE TIME &amp; TIMER PREVIEW</span>
+          <button type="button" id="demo-clock-btn" class="reaura-tut-chip" style="padding:4px 10px;font-size:11px">${timeStr} · ${demo.clock24 ? '24h' : '12h'}</button>
+        </div>
+        <div style="font-size:28px;font-weight:800;letter-spacing:-0.02em;margin-bottom:8px;font-variant-numeric:tabular-nums">${timerTxt}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+          ${['25m Focus', '50m Deep', 'Stopwatch'].map(m => `<button type="button" class="reaura-tut-chip ${demo.preset === m ? 'active' : ''}" data-preset="${m}">${m}</button>`).join('')}
         </div>
         <button type="button" id="demo-batt-btn" class="reaura-tut-chip ${demo.batterySaver ? 'active' : ''}" style="width:100%;display:flex;justify-content:space-between;align-items:center;">
           <span>Super Battery Saver: <strong>${demo.batterySaver ? 'ON' : 'OFF'}</strong></span>
           <span style="font-size:11.5px;opacity:0.86">${demo.batterySaver ? '0% drain · cloud resume' : 'Live tick'}</span>
         </button>
       `;
-      box.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
-        demo.preset = btn.dataset.preset;
-        renderInteractiveBox('focus');
-      }));
-      box.querySelector('#demo-batt-btn').addEventListener('click', () => {
-        demo.batterySaver = !demo.batterySaver;
-        renderInteractiveBox('focus');
-      });
+      box.querySelector('#demo-clock-btn').addEventListener('click', () => { demo.clock24 = !demo.clock24; renderInteractiveBox('focus'); });
+      box.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => { demo.preset = btn.dataset.preset; renderInteractiveBox('focus'); }));
+      box.querySelector('#demo-batt-btn').addEventListener('click', () => { demo.batterySaver = !demo.batterySaver; renderInteractiveBox('focus'); });
     } else if (kind === 'privacy') {
       const count = Object.values(demo.shields).filter(Boolean).length;
       box.innerHTML = `
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(195,220,255,0.68);margin-bottom:8px">Try live · Toggle your blockers</div>
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;opacity:0.75;margin-bottom:8px">ON-DEVICE APP &amp; SHORTS BLOCKING</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
           ${[['shorts', 'YouTube Shorts'], ['reels', 'Instagram Reels'], ['apps', 'Distracting Apps']].map(([k, lbl]) =>
             `<button type="button" class="reaura-tut-chip ${demo.shields[k] ? 'active' : ''}" data-shield="${k}">${demo.shields[k] ? '✓ ' : ''}${lbl}</button>`
           ).join('')}
         </div>
-        <div style="font-size:12px;color:${count ? '#a6f4c5' : 'rgba(220,232,255,0.7)'}">
-          ${count}/3 active · 100% On-Device (no screen data uploaded)
+        <div style="padding:9px 11px;border-radius:12px;background:rgba(46,216,148,0.14);border:1px solid rgba(92,236,180,0.34);font-size:12px">
+          ${count}/3 active shields · Private guardrails (no screen content uploaded)
         </div>
       `;
       box.querySelectorAll('[data-shield]').forEach(btn => btn.addEventListener('click', () => {
@@ -335,16 +362,19 @@ export function playHelloIntro({ force = false, onDone } = {}) {
     } else if (kind === 'syllabus') {
       const slots = { Physics: '4:15 PM · FR05 · Kinematics & Waves', Chemistry: '6:00 PM · FR05 · Organic Mechanisms', Maths: '7:45 PM · FR05 · Definite Integrals' };
       const doneCount = Object.values(demo.topicsDone).filter(Boolean).length;
+      const pct = Math.round((doneCount / 3) * 100);
       box.innerHTML = `
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(195,220,255,0.68);margin-bottom:8px">Try live · Inspect FR05 slot & tick topics</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;opacity:0.75">JEE SYLLABUS &amp; FR05 SLOT</span>
+          <span style="font-size:11.5px;font-weight:700">${pct}% done</span>
+        </div>
         <div style="display:flex;gap:6px;margin-bottom:8px">
           ${Object.keys(slots).map(sub => `<button type="button" class="reaura-tut-chip ${demo.subject === sub ? 'active' : ''}" data-sub="${sub}">${sub}</button>`).join('')}
         </div>
-        <div style="font-size:12px;color:rgba(192,226,255,0.92);margin-bottom:10px">${slots[demo.subject]}</div>
+        <div style="font-size:12px;opacity:0.9;margin-bottom:8px">${slots[demo.subject]}</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
           ${Object.keys(demo.topicsDone).map(t => `<button type="button" class="reaura-tut-chip ${demo.topicsDone[t] ? 'active' : ''}" data-topic="${t}">${demo.topicsDone[t] ? '☑ ' : '☐ '}${t}</button>`).join('')}
         </div>
-        <div style="font-size:11.5px;color:rgba(210,226,255,0.72);margin-top:8px">${doneCount}/3 sample topics ticked</div>
       `;
       box.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => { demo.subject = b.dataset.sub; renderInteractiveBox('syllabus'); }));
       box.querySelectorAll('[data-topic]').forEach(b => b.addEventListener('click', () => {
@@ -352,25 +382,41 @@ export function playHelloIntro({ force = false, onDone } = {}) {
         demo.topicsDone[t] = !demo.topicsDone[t];
         renderInteractiveBox('syllabus');
       }));
+    } else if (kind === 'theme') {
+      box.innerHTML = `
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;opacity:0.75;margin-bottom:8px">PREVIEW SYSTEM THEME LIVE</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+          ${['System', 'Dark', 'Light', 'Black & White'].map(th => `<button type="button" class="reaura-tut-chip ${demo.theme === th ? 'active' : ''}" data-theme-pick="${th}">${th}</button>`).join('')}
+        </div>
+        <div style="font-size:12px;opacity:0.86">Selected: <strong>${demo.theme}</strong> · Auto-syncs across Android, Desktop &amp; Extension with Liquid Glass frost.</div>
+      `;
+      box.querySelectorAll('[data-theme-pick]').forEach(b => b.addEventListener('click', () => {
+        demo.theme = b.dataset.themePick;
+        applyTutThemePreview(demo.theme);
+        renderInteractiveBox('theme');
+      }));
     } else {
       box.innerHTML = `
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(195,220,255,0.68);margin-bottom:8px">Try live · Preview Rank & QR Sync</div>
-        <div style="display:flex;gap:6px;margin-bottom:10px">
-          <button type="button" class="reaura-tut-chip ${demo.syncMode === 'rank' ? 'active' : ''}" data-sm="rank">Global Leaderboard</button>
-          <button type="button" class="reaura-tut-chip ${demo.syncMode === 'qr' ? 'active' : ''}" data-sm="qr">2-Phone QR Pair</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;opacity:0.75">ONLY 2 SPOTLIGHT HEROES</span>
+          <button type="button" id="demo-boost-focus" class="reaura-tut-chip active" style="padding:4px 10px;font-size:11px">+2h Focus</button>
         </div>
-        ${demo.syncMode === 'rank'
-          ? `<div style="display:flex;justify-content:space-between;align-items:center">
-               <span style="font-size:13px">Your Rank: <strong>#${demo.rank}</strong></span>
-               <button type="button" id="demo-boost-rank" class="reaura-tut-chip active">+1h Study Sim</button>
-             </div>`
-          : `<div style="font-size:12.5px;color:rgba(210,234,255,0.9)">Scan QR code across two Android phones or Desktop to mirror timers, tasks & streaks instantly.</div>`
-        }
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div style="padding:10px;border-radius:14px;border:1px solid rgba(92,236,180,0.45);background:rgba(38,208,144,0.16)">
+            <div style="font-size:10px;opacity:0.85;letter-spacing:0.08em">MOST FOCUSED</div>
+            <div style="font-weight:700;font-size:13px;margin:2px 0">${demo.focusHours >= 18 ? 'You' : 'Aarav'}</div>
+            <div style="font-size:16px;font-weight:800">${Math.max(18, demo.focusHours)}h 40m</div>
+          </div>
+          <div style="padding:10px;border-radius:14px;border:1px solid rgba(255,126,142,0.45);background:rgba(255,102,118,0.16)">
+            <div style="font-size:10px;opacity:0.85;letter-spacing:0.08em">MOST DISTRACTED</div>
+            <div style="font-weight:700;font-size:13px;margin:2px 0">Rohan</div>
+            <div style="font-size:16px;font-weight:800">3h 25m</div>
+          </div>
+        </div>
       `;
-      box.querySelectorAll('[data-sm]').forEach(b => b.addEventListener('click', () => { demo.syncMode = b.dataset.sm; renderInteractiveBox('sync'); }));
-      box.querySelector('#demo-boost-rank')?.addEventListener('click', () => {
-        demo.rank = Math.max(1, demo.rank - (demo.rank > 15 ? 12 : 5));
-        renderInteractiveBox('sync');
+      box.querySelector('#demo-boost-focus').addEventListener('click', () => {
+        demo.focusHours += 2;
+        renderInteractiveBox('leaderboard');
       });
     }
   };

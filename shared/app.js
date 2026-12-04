@@ -306,7 +306,7 @@ async function refreshGlobalLeaderboard(){
  lastGlobalLbAt=Date.now();
  try{
   const s=summarize(records),d=buildLeaderboardData(records,7);
-  await setDoc(doc(db,'globalLeaderboard',user.uid),{uid:user.uid,name:(getSettings().name||googleProfile(user)?.displayName||'Student').slice(0,60),totalMinutes:Math.round(s.totalMinutes),weekMinutes:Math.round(s.weekMinutes),streak:s.streak,focusScore:d.focusScore,updatedAt:Date.now()});
+  await setDoc(doc(db,'globalLeaderboard',user.uid),{uid:user.uid,name:(getSettings().name||googleProfile(user)?.displayName||'Student').slice(0,60),totalMinutes:Math.round(s.totalMinutes),distractMinutes:Math.round(d.totalDistractMs/60000),weekMinutes:Math.round(s.weekMinutes),streak:s.streak,focusScore:d.focusScore,updatedAt:Date.now()});
   const snap=await getDocs(collection(db,'globalLeaderboard'));
   globalLeaderboardUsers=snap.docs.map(x=>({...x.data(),isSelf:x.id===user.uid})).sort((a,b)=>(b.totalMinutes||0)-(a.totalMinutes||0));
   if(view==='insights'&&activityTab==='leaderboard')safeRender();
@@ -317,7 +317,7 @@ function renderInsights(){
  if(activityTab==='leaderboard'){
   refreshGlobalLeaderboard();
   const s=summarize(records),d=buildLeaderboardData(records,7);
-  const fallback=[{name:getSettings().name||'You',totalMinutes:Math.round(s.totalMinutes),streak:s.streak,focusScore:d.focusScore,isSelf:true}];
+  const fallback=[{name:getSettings().name||'You',totalMinutes:Math.round(s.totalMinutes),distractMinutes:Math.round(d.totalDistractMs/60000),streak:s.streak,focusScore:d.focusScore,isSelf:true}];
   return subtabs+leaderboardHTML(records,7,globalLeaderboardUsers.length?globalLeaderboardUsers:fallback);
  }
  return subtabs+reportView(records,reportRange,reportSource)+desktop.tracking()+`<details class="card section-space"><summary>Device categories and corrections</summary>${suite.tracking()}</details>`;

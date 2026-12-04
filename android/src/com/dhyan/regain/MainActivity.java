@@ -1115,76 +1115,81 @@ public class MainActivity extends Activity {
   if(!UsageReader.allowed(this))button(status,"Enable Usage access",()->startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)),true);updateActivity();
  }
  void leaderboardView(){
-  LinearLayout globalCard=card();heading(globalCard,"Global Community Leaderboard");
-  TextView globalNote=note(globalCard,"Loading global student rankings…");
-  LinearLayout heroCard=card();heading(heroCard,"Study vs Distraction Leaderboard");
-  TextView summary=note(heroCard,"Calculating study & distraction rankings…");
-  LinearLayout studyCard=card();heading(studyCard,"Top Study & Productive Apps");
-  LinearLayout distractCard=card();heading(distractCard,"Top Distraction Apps (Watchlist)");
-  LinearLayout devCard=card();heading(devCard,"Device & Subject Breakdown");
+  LinearLayout spotCard=card();heading(spotCard,"Spotlight Leaderboard");
+  TextView spotNote=note(spotCard,"Loading Focus Champion & Most Distracted…");
+  LinearLayout spotHost=new LinearLayout(this);spotHost.setOrientation(LinearLayout.VERTICAL);spotCard.addView(spotHost);
   final long gen=renderGeneration;
   io.execute(()->{
    JSONArray localRows=UsageReader.allowed(this)?UsageReader.read(this,7):new JSONArray();
    JSONArray sharedAct=UsageMath.dedupe(s.all("activity")),sessions=s.all("session");
    long totalStudy=0,totalDistract=0;
-   Map<String,Long> studyMap=new HashMap<>(),distractMap=new HashMap<>(),devStudy=new HashMap<>(),devDistract=new HashMap<>();
    for(int i=0;i<sessions.length();i++){
     JSONObject se=sessions.optJSONObject(i);if(se==null||!"focus".equals(se.optString("mode")))continue;
-    long ms=Math.max(0,se.optLong("durationMs"));totalStudy+=ms;
-    String dev=se.optString("device","This phone");devStudy.put(dev,devStudy.getOrDefault(dev,0L)+ms);
+    totalStudy+=Math.max(0,se.optLong("durationMs"));
    }
    for(int i=0;i<localRows.length();i++){
     JSONObject r=localRows.optJSONObject(i);if(r==null)continue;
     long ms=Math.max(0,r.optLong("durationMs"));if(ms==0)continue;
     String cat=engine.category(r.optString("app"),r.optString("category","unknown"));
-    String lbl=r.optString("label",r.optString("app"));
-    if("study".equals(cat)||"productive".equals(cat)){totalStudy+=ms;studyMap.put(lbl,studyMap.getOrDefault(lbl,0L)+ms);}
-    else if("distraction".equals(cat)){totalDistract+=ms;distractMap.put(lbl,distractMap.getOrDefault(lbl,0L)+ms);}
+    if("study".equals(cat)||"productive".equals(cat))totalStudy+=ms;
+    else if("distraction".equals(cat))totalDistract+=ms;
    }
    for(int i=0;i<sharedAct.length();i++){
     JSONObject r=sharedAct.optJSONObject(i);if(r==null)continue;
     long ms=Math.max(0,r.optLong("durationMs"));if(ms==0)continue;
     String cat=engine.category(r.optString("app"),r.optString("category","unknown"));
-    String lbl=r.optString("label",r.optString("app")),src=r.optString("source","device");
-    if("study".equals(cat)||"productive".equals(cat)){totalStudy+=ms;studyMap.put(lbl,studyMap.getOrDefault(lbl,0L)+ms);devStudy.put(src,devStudy.getOrDefault(src,0L)+ms);}
-    else if("distraction".equals(cat)){totalDistract+=ms;distractMap.put(lbl,distractMap.getOrDefault(lbl,0L)+ms);devDistract.put(src,devDistract.getOrDefault(src,0L)+ms);}
+    if("study".equals(cat)||"productive".equals(cat))totalStudy+=ms;
+    else if("distraction".equals(cat))totalDistract+=ms;
    }
    long denom=Math.max(1,totalStudy+totalDistract);int score=(int)Math.round(100.0*totalStudy/denom);
-   String badge=score>=85?"Grandmaster Focus":score>=65?"Gold Scholar":score>=40?"Silver Contender":"Needs Guardrails";
-   List<Map.Entry<String,Long>> topS=new ArrayList<>(studyMap.entrySet());topS.sort((a,b)->Long.compare(b.getValue(),a.getValue()));
-   List<Map.Entry<String,Long>> topD=new ArrayList<>(distractMap.entrySet());topD.sort((a,b)->Long.compare(b.getValue(),a.getValue()));
-   long fS=totalStudy,fD=totalDistract;
-   long totFocusMin=s.studied(false)/60000L,wkMin=s.studied(true)/60000L;
+   long totFocusMin=s.studied(false)/60000L,wkMin=s.studied(true)/60000L,distMin=totalDistract/60000L;
    Set<String> sDays=new HashSet<>();
    for(int i=0;i<sessions.length();i++){JSONObject se=sessions.optJSONObject(i);if(se!=null&&"focus".equals(se.optString("mode"))&&se.optLong("durationMs")>=60000L)sDays.add(J.day(se.optLong("endedAt")));}
    int stk=0;long dayMs=SyncClock.now();while(sDays.contains(J.day(dayMs))||(stk==0&&sDays.contains(J.day(dayMs-86400000L)))){if(!sDays.contains(J.day(dayMs)))dayMs-=86400000L;stk++;dayMs-=86400000L;}
    String myName=s.settings().optString("name",cloud.isGoogleSignedIn()?cloud.googleName():"You");
    JSONArray globalList=new JSONArray();
    try{
-    cloud.publishGlobalLeaderboard(myName,totFocusMin,wkMin,stk,score);
+    cloud.publishGlobalLeaderboard(myName,totFocusMin,wkMin,stk,score,distMin);
     globalList=cloud.fetchGlobalLeaderboard();
    }catch(Exception ignored){}
    if(globalList.length()==0){
-    globalList.put(J.o("name",myName,"totalMinutes",totFocusMin,"weekMinutes",wkMin,"streak",stk,"focusScore",score,"isSelf",true));
+    globalList.put(J.o("name",myName,"totalMinutes",totFocusMin,"distractMinutes",distMin,"weekMinutes",wkMin,"streak",stk,"focusScore",score,"isSelf",true));
    }
-   final JSONArray fGlobal=globalList;
+   JSONObject bestFocus=null,worstDist=null;long bestD=-1;
+   for(int i=0;i<globalList.length();i++){
+    JSONObject u=globalList.optJSONObject(i);if(u==null)continue;
+    if(bestFocus==null||u.optLong("totalMinutes")>bestFocus.optLong("totalMinutes"))bestFocus=u;
+    long dm=u.has("distractMinutes")?u.optLong("distractMinutes"):Math.round(u.optLong("totalMinutes")*(100.0-Math.max(1,u.optInt("focusScore",100)))/Math.max(1,u.optInt("focusScore",100)));
+    if(worstDist==null||dm>bestD||(dm==bestD&&u.optInt("focusScore",100)<worstDist.optInt("focusScore",100))){bestD=dm;worstDist=u;}
+   }
+   final JSONObject fFocus=bestFocus,fDist=worstDist;final long fDistMin=Math.max(0,bestD);final int fCnt=globalList.length();
    runOnUiThread(()->{
     if(isFinishing()||isDestroyed()||gen!=renderGeneration)return;
-    int cnt=fGlobal.length();
-    globalNote.setText(cnt+" "+(cnt==1?"person":"people")+" on leaderboard");
-    for(int i=0;i<cnt;i++){
-     JSONObject u=fGlobal.optJSONObject(i);if(u==null)continue;
-     String tag=u.optBoolean("isSelf")?" (You)":"";
-     note(globalCard,"#"+(i+1)+"  "+u.optString("name","Student")+tag+" — "+J.duration(u.optLong("totalMinutes")*60000L)+" · "+u.optInt("streak")+"d streak · "+u.optInt("focusScore")+"%");
+    spotHost.removeAllViews();
+    spotNote.setText("Only Most Time Focused & Most Distracted · "+fCnt+" "+(fCnt==1?"person":"people")+" synced");
+    if(fFocus!=null){
+     String fName=fFocus.optString("name","Student")+(fFocus.optBoolean("isSelf")?" (You)":"");
+     long fMin=fFocus.optLong("totalMinutes");
+     LinearLayout heroF=new LinearLayout(this);heroF.setOrientation(LinearLayout.VERTICAL);heroF.setPadding(dp(18),dp(16),dp(18),dp(16));
+     GradientDrawable bgF=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0x3424d190,0x1a74b8ff});bgF.setCornerRadius(dp(20));bgF.setStroke(dp(1),0x755beeb5);heroF.setBackground(bgF);
+     TextView eF=new TextView(this);eF.setText("MOST TIME FOCUSED");eF.setTextSize(10.5f);eF.setLetterSpacing(0.14f);eF.setTextColor(0xff72f2be);eF.setTypeface(NativeUI.font(this,true));
+     TextView nF=new TextView(this);nF.setText(fName);nF.setTextSize(20);nF.setTextColor(INK);nF.setTypeface(NativeUI.font(this,true));nF.setPadding(0,dp(4),0,dp(2));
+     TextView tF=new TextView(this);tF.setText(J.duration(fMin*60000L));tF.setTextSize(30);tF.setTextColor(0xffffffff);tF.setTypeface(NativeUI.font(this,true));
+     TextView mF=new TextView(this);mF.setText(fFocus.optInt("focusScore")+"% focus share · "+fFocus.optInt("streak")+"d streak");mF.setTextSize(12.5f);mF.setTextColor(MUTED);mF.setPadding(0,dp(4),0,0);
+     heroF.addView(eF);heroF.addView(nF);heroF.addView(tF);heroF.addView(mF);
+     LinearLayout.LayoutParams lpF=new LinearLayout.LayoutParams(-1,-2);lpF.bottomMargin=dp(12);spotHost.addView(heroF,lpF);
     }
-    summary.setText(badge+" · "+score+"% focus score\nTotal Study: "+J.duration(fS)+" · Distraction: "+J.duration(fD));
-    if(topS.isEmpty())note(studyCard,"No study or productive apps tracked yet.");
-    else for(int i=0;i<Math.min(8,topS.size());i++)note(studyCard,"#"+(i+1)+"  "+topS.get(i).getKey()+" — "+J.duration(topS.get(i).getValue()));
-    if(topD.isEmpty())note(distractCard,"Zero distractions recorded!");
-    else for(int i=0;i<Math.min(8,topD.size());i++)note(distractCard,"#"+(i+1)+"  "+topD.get(i).getKey()+" — "+J.duration(topD.get(i).getValue()));
-    Set<String> allDevs=new LinkedHashSet<>(devStudy.keySet());allDevs.addAll(devDistract.keySet());
-    if(allDevs.isEmpty())note(devCard,"Start sessions or connect synced devices to rank.");
-    else for(String dev:allDevs)note(devCard,dev+": Study "+J.duration(devStudy.getOrDefault(dev,0L))+" · Distraction "+J.duration(devDistract.getOrDefault(dev,0L)));
+    if(fDist!=null){
+     String dName=fDist.optString("name","Student")+(fDist.optBoolean("isSelf")?" (You)":"");
+     LinearLayout heroD=new LinearLayout(this);heroD.setOrientation(LinearLayout.VERTICAL);heroD.setPadding(dp(18),dp(16),dp(18),dp(16));
+     GradientDrawable bgD=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0x34ff6478,0x1effb354});bgD.setCornerRadius(dp(20));bgD.setStroke(dp(1),0x75ff8896);heroD.setBackground(bgD);
+     TextView eD=new TextView(this);eD.setText("MOST DISTRACTED PERSON");eD.setTextSize(10.5f);eD.setLetterSpacing(0.14f);eD.setTextColor(0xffff9aa6);eD.setTypeface(NativeUI.font(this,true));
+     TextView nD=new TextView(this);nD.setText(dName);nD.setTextSize(20);nD.setTextColor(INK);nD.setTypeface(NativeUI.font(this,true));nD.setPadding(0,dp(4),0,dp(2));
+     TextView tD=new TextView(this);tD.setText(J.duration(fDistMin*60000L));tD.setTextSize(30);tD.setTextColor(0xffffffff);tD.setTypeface(NativeUI.font(this,true));
+     TextView mD=new TextView(this);mD.setText(fDistMin>0?(fDist.optInt("focusScore")+"% focus share · Needs stronger blocking"):"Zero distractions recorded yet");mD.setTextSize(12.5f);mD.setTextColor(MUTED);mD.setPadding(0,dp(4),0,0);
+     heroD.addView(eD);heroD.addView(nD);heroD.addView(tD);heroD.addView(mD);
+     spotHost.addView(heroD);
+    }
    });
   });
  }
@@ -1235,7 +1240,7 @@ public class MainActivity extends Activity {
   note(aboutMe,"Built by Dhyan Patel");
   actionRow(aboutMe,"Instagram","@dhyan._patel_",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://instagram.com/dhyan._patel_"))));
   actionRow(aboutMe,"GitHub","github.com/Dhyan2404/ReAura",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/Dhyan2404/ReAura"))));
-  TextView about=note(content,"ReAura 4.0 · native Android\nCharacter artwork from your supplied APK.");about.setTextSize(11);about.setGravity(Gravity.CENTER);
+  TextView about=note(content,"ReAura 4.1 · native Android\nCharacter artwork from your supplied APK.");about.setTextSize(11);about.setGravity(Gravity.CENTER);
  }
  void accountCard(){
  LinearLayout account=card();heading(account,"Your ReAura space");

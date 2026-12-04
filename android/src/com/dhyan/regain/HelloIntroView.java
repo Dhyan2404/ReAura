@@ -29,10 +29,11 @@ final class HelloIntroView extends FrameLayout {
   "M7.19,660.13 C101.76,659.36 215,658 361.54,658 C509.87,658 816.10,657.80 999.29,658.02 C1166.41,658.21 1575.82,658.75 1801.91,658.75 C2017.11,658.74 2205.16,661.08 2382.82,665.76"
  };
  private static final String[][] TUTORIAL = {
-  {"FOCUS TIMER & BATTERY SAVER", "Stay in flow with 0% drain", "Switch between Pomodoro, Deep Focus, and Stopwatch. With Super Battery Saver ON, timers sync to the cloud and compute exact elapsed time when you reopen."},
-  {"ON-DEVICE APP BLOCKING", "Block distractions privately", "Block chosen apps, YouTube Shorts, and Instagram Reels. Your data stays in your mobile — zero messages or screen content uploaded."},
-  {"PDF TIMETABLE & JEE SYLLABUS", "FR05 schedule & 10+ topics", "Import your weekly coaching PDF matched strictly to your batch row, tick off 10+ topics per chapter, and turn backlogs into To-Dos."},
-  {"GLOBAL RANK & QR SYNC", "Connect phones & track rank", "Sign in with Gmail or scan QR to pair two Android phones or PC live, and climb the Global Community Leaderboard."}
+  {"TIME & FOCUS TIMER", "Track study time effortlessly", "See live 12h or 24h session time across Pomodoro, Deep Focus, and Stopwatch. With Super Battery Saver ON, drain stays at 0%."},
+  {"ON-DEVICE BLOCKING", "Block Shorts, Reels & distractions", "Block chosen apps, YouTube Shorts, and Instagram Reels when a timer runs. Your data stays in your mobile with zero screen content uploaded."},
+  {"JEE SYLLABUS & FR05 SCHEDULE", "Your entire JEE syllabus mapped", "Import coaching PDFs matched strictly to your FR05 batch row, tick off 10+ topics per chapter, and turn backlogs into daily To-Dos."},
+  {"SYSTEM THEME & LIQUID GLASS", "Adapts to your look", "Switch seamlessly between System, Dark, Light, or Black & White OLED contrast paired with frosted Liquid Glass frost."},
+  {"SPOTLIGHT LEADERBOARD", "Most Focused vs Most Distracted", "Our Spotlight Leaderboard highlights ONLY the #1 Most Time Focused champion and the Most Distracted person across synced users."}
  };
 
  private boolean finished = false;
@@ -43,12 +44,13 @@ final class HelloIntroView extends FrameLayout {
 
  // Interactive tutorial state
  private String demoMode = "25m Focus";
+ private boolean demoClock24 = false;
  private boolean demoBatterySaver = true;
  private boolean demoShorts = true, demoReels = true, demoApps = true;
  private int demoSubject = 0;
- private final boolean[] demoTopics = {true, false, false};
- private int demoRank = 42;
- private boolean demoQrView = false;
+ private final boolean[] demoTopics = {true, true, false};
+ private String demoTheme = "System";
+ private int demoFocusHours = 14;
 
  HelloIntroView(Context c, Runnable onDone) {
   super(c);
@@ -136,7 +138,7 @@ final class HelloIntroView extends FrameLayout {
   capsule.setPadding(dp(26), dp(32), dp(26), dp(32));
 
   TextView brand = new TextView(c);
-  brand.setText("REAURA · V4.0");
+  brand.setText("REAURA · V4.1");
   brand.setTextSize(11);
   brand.setLetterSpacing(0.34f);
   brand.setTextColor(0xb8dbe8ff);
@@ -318,7 +320,20 @@ final class HelloIntroView extends FrameLayout {
     interactiveBox.addView(hint, hLp);
 
     if (tutIndex == 0) {
-     hint.setText("TRY LIVE · FOCUS MODE & BATTERY SAVER");
+     hint.setText("LIVE TIME · 12H/24H & BATTERY SAVER");
+     LinearLayout topTime = new LinearLayout(c);
+     topTime.setGravity(Gravity.CENTER_VERTICAL);
+     topTime.setPadding(0, 0, 0, dp(6));
+     TextView bigTimer = new TextView(c);
+     bigTimer.setText(demoMode.equals("25m Focus") ? "25:00" : demoMode.equals("50m Deep") ? "50:00" : "01:14:22");
+     bigTimer.setTextSize(26);
+     bigTimer.setTypeface(NativeUI.font(c, true));
+     bigTimer.setTextColor(ink);
+     topTime.addView(bigTimer, new LinearLayout.LayoutParams(0, -2, 1f));
+     String clockLbl = new java.text.SimpleDateFormat(demoClock24 ? "HH:mm" : "h:mm a", Locale.getDefault()).format(new Date());
+     topTime.addView(chipView(c, clockLbl + " · " + (demoClock24 ? "24h" : "12h"), true, () -> { demoClock24 = !demoClock24; run(); }));
+     interactiveBox.addView(topTime);
+
      LinearLayout row = chipRow(c);
      for (String m : new String[]{"25m Focus", "50m Deep", "Stopwatch"}) {
       row.addView(chipView(c, m, demoMode.equals(m), () -> { demoMode = m; run(); }));
@@ -330,7 +345,7 @@ final class HelloIntroView extends FrameLayout {
       () -> { demoBatterySaver = !demoBatterySaver; run(); }
      ));
     } else if (tutIndex == 1) {
-     hint.setText("TRY LIVE · TOGGLE ON-DEVICE SHIELDS");
+     hint.setText("TRY LIVE · ON-DEVICE BLOCKING SHIELDS");
      LinearLayout row = chipRow(c);
      row.addView(chipView(c, (demoShorts ? "✓ " : "") + "YT Shorts", demoShorts, () -> { demoShorts = !demoShorts; run(); }));
      row.addView(chipView(c, (demoReels ? "✓ " : "") + "IG Reels", demoReels, () -> { demoReels = !demoReels; run(); }));
@@ -344,7 +359,8 @@ final class HelloIntroView extends FrameLayout {
      status.setPadding(0, dp(8), 0, 0);
      interactiveBox.addView(status);
     } else if (tutIndex == 2) {
-     hint.setText("TRY LIVE · FR05 BATCH & TICK JEE TOPICS");
+     int done = (demoTopics[0] ? 1 : 0) + (demoTopics[1] ? 1 : 0) + (demoTopics[2] ? 1 : 0);
+     hint.setText("JEE SYLLABUS (" + Math.round(done * 100f / 3f) + "% DONE) · FR05");
      String[] subs = {"Physics", "Chemistry", "Maths"};
      String[] desc = {"4:15 PM · FR05 · Kinematics", "6:00 PM · FR05 · Organic", "7:45 PM · FR05 · Integrals"};
      LinearLayout subRow = chipRow(c);
@@ -361,41 +377,72 @@ final class HelloIntroView extends FrameLayout {
      interactiveBox.addView(slot);
 
      LinearLayout topRow = chipRow(c);
-     String[] tNames = {"Electrostatics", "Rotation", "Wave Optics"};
+     String[] tNames = {"Electrostatics", "Rotation", "Optics"};
      for (int i = 0; i < tNames.length; i++) {
       final int idx = i;
       topRow.addView(chipView(c, (demoTopics[idx] ? "☑ " : "☐ ") + tNames[idx], demoTopics[idx], () -> { demoTopics[idx] = !demoTopics[idx]; run(); }));
      }
      interactiveBox.addView(topRow);
-    } else {
-     hint.setText("TRY LIVE · GLOBAL RANK & QR PAIR");
-     LinearLayout modeRow = chipRow(c);
-     modeRow.addView(chipView(c, "Global Rank", !demoQrView, () -> { demoQrView = false; run(); }));
-     modeRow.addView(chipView(c, "2-Phone QR Sync", demoQrView, () -> { demoQrView = true; run(); }));
-     interactiveBox.addView(modeRow);
-     if (!demoQrView) {
-      LinearLayout rankRow = new LinearLayout(c);
-      rankRow.setGravity(Gravity.CENTER_VERTICAL);
-      rankRow.setPadding(0, dp(4), 0, 0);
-      TextView rk = new TextView(c);
-      rk.setText("Your Rank: #" + demoRank);
-      rk.setTextColor(ink);
-      rk.setTextSize(13.5f);
-      rk.setTypeface(NativeUI.font(c, true));
-      rankRow.addView(rk, new LinearLayout.LayoutParams(0, -2, 1f));
-      rankRow.addView(chipView(c, "+1h Focus Sim", true, () -> {
-       demoRank = Math.max(1, demoRank - (demoRank > 15 ? 12 : 5));
+    } else if (tutIndex == 3) {
+     hint.setText("TRY LIVE · SYSTEM THEME & LIQUID GLASS");
+     LinearLayout thRow = chipRow(c);
+     for (String th : new String[]{"System", "Dark", "Light", "B&W"}) {
+      thRow.addView(chipView(c, th, demoTheme.equals(th), () -> {
+       demoTheme = th;
+       if ("Light".equals(th)) {
+        GradientDrawable lg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xdce8f2ff, 0xd4d0e4ff});
+        lg.setCornerRadius(dp(28)); lg.setStroke(dp(1), 0xeaffffff); tutCard.setBackground(lg);
+        tutTitle.setTextColor(0xff0d1c36); tutBody.setTextColor(0xff2c4268); tutEye.setTextColor(0xff005ac1);
+       } else if ("B&W".equals(th)) {
+        GradientDrawable bw = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xe6101010, 0xee060606});
+        bw.setCornerRadius(dp(28)); bw.setStroke(dp(1), 0x88ffffff); tutCard.setBackground(bw);
+        tutTitle.setTextColor(0xffffffff); tutBody.setTextColor(0xffcccccc); tutEye.setTextColor(0xffffffff);
+       } else {
+        GradientDrawable dg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0x4a0f1936, 0x3c0b132b, 0x42141b38});
+        dg.setCornerRadius(dp(28)); dg.setStroke(dp(1), 0x58ffffff); tutCard.setBackground(dg);
+        tutTitle.setTextColor(ink); tutBody.setTextColor(muted); tutEye.setTextColor(cyanAccent);
+       }
        run();
       }));
-      interactiveBox.addView(rankRow);
-     } else {
-      TextView qrNote = new TextView(c);
-      qrNote.setText("Scan QR code across two Android phones or PC to mirror focus & backlog tasks live.");
-      qrNote.setTextSize(12);
-      qrNote.setTextColor(0xdcd0e6ff);
-      qrNote.setPadding(0, dp(4), 0, 0);
-      interactiveBox.addView(qrNote);
      }
+     interactiveBox.addView(thRow);
+     TextView tNote = new TextView(c);
+     tNote.setText("Previewing " + demoTheme + " theme with frosted Liquid Glass sheen.");
+     tNote.setTextSize(12);
+     tNote.setTextColor(0xdcd0e6ff);
+     tNote.setPadding(0, dp(4), 0, 0);
+     interactiveBox.addView(tNote);
+    } else {
+     hint.setText("ONLY 2 SPOTLIGHT HEROES · GLOBAL SYNC");
+     LinearLayout spotGrid = new LinearLayout(c);
+     spotGrid.setOrientation(LinearLayout.HORIZONTAL);
+     LinearLayout fBox = new LinearLayout(c);
+     fBox.setOrientation(LinearLayout.VERTICAL);
+     fBox.setPadding(dp(10), dp(10), dp(10), dp(10));
+     fBox.setBackground(glassPill(0x2e28d190, 0x7062f0bc, 14));
+     TextView fe = new TextView(c); fe.setText("MOST FOCUSED"); fe.setTextSize(9.5f); fe.setTextColor(0xff84f6ca); fe.setTypeface(NativeUI.font(c, true));
+     TextView fn = new TextView(c); fn.setText(demoFocusHours >= 18 ? "You" : "Aarav"); fn.setTextSize(13); fn.setTextColor(ink); fn.setTypeface(NativeUI.font(c, true));
+     TextView ft = new TextView(c); ft.setText(Math.max(18, demoFocusHours) + "h 40m"); ft.setTextSize(16); ft.setTextColor(0xffffffff); ft.setTypeface(NativeUI.font(c, true));
+     fBox.addView(fe); fBox.addView(fn); fBox.addView(ft);
+
+     LinearLayout dBox = new LinearLayout(c);
+     dBox.setOrientation(LinearLayout.VERTICAL);
+     dBox.setPadding(dp(10), dp(10), dp(10), dp(10));
+     dBox.setBackground(glassPill(0x2eff6478, 0x70ff8896, 14));
+     TextView de = new TextView(c); de.setText("MOST DISTRACTED"); de.setTextSize(9.5f); de.setTextColor(0xffff9ea8); de.setTypeface(NativeUI.font(c, true));
+     TextView dn = new TextView(c); dn.setText("Rohan"); dn.setTextSize(13); dn.setTextColor(ink); dn.setTypeface(NativeUI.font(c, true));
+     TextView dt = new TextView(c); dt.setText("3h 25m"); dt.setTextSize(16); dt.setTextColor(0xffffffff); dt.setTypeface(NativeUI.font(c, true));
+     dBox.addView(de); dBox.addView(dn); dBox.addView(dt);
+
+     LinearLayout.LayoutParams lpA = new LinearLayout.LayoutParams(0, -2, 1f); lpA.rightMargin = dp(6);
+     LinearLayout.LayoutParams lpB = new LinearLayout.LayoutParams(0, -2, 1f);
+     spotGrid.addView(fBox, lpA);
+     spotGrid.addView(dBox, lpB);
+     interactiveBox.addView(spotGrid);
+     LinearLayout boostRow = new LinearLayout(c);
+     boostRow.setPadding(0, dp(8), 0, 0);
+     boostRow.addView(chipView(c, "+2h Focus Sim", true, () -> { demoFocusHours += 2; run(); }));
+     interactiveBox.addView(boostRow);
     }
    }
   };

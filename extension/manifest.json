@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ReAura \u00b7 Focus & daily goals",
   "version": "28.0.0",
-  "description": "Your goals first. Focus timers, study schedules, mindful boundaries and connected daily progress.",
+  "description": "ReAura — Liquid-glass study & focus timer, on-device app & Shorts blocker, JEE syllabus & FR05 timetable planner, adaptive System themes, and Focus vs Distraction Spotlight Leaderboard.",
   "minimum_chrome_version": "120",
   "permissions": [
     "storage",
