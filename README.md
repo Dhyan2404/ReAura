@@ -1,4 +1,4 @@
-# ReAura (v4.3)
+# ReAura (v4.4)
 
 Liquid-glass JEE study planner, live focus timer, on-device app & Shorts blocker, 2D PDF timetable importer, adaptive system themes, and Focus Champion vs Most Distracted Spotlight Leaderboard across Android, Desktop, Web, and Browser Extension.
 

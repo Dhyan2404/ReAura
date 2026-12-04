@@ -91,81 +91,119 @@ final class HelloIntroView extends FrameLayout {
   stage1.setGravity(Gravity.CENTER);
   stage1.setPadding(dp(24), dp(24), dp(24), dp(24));
 
-  StrokeView enView = new StrokeView(c, EN_PATHS, -140f, -60f, 2600f, 840f, 728f, 0x2cffffff, 56f);
-  StrokeView hiView = new StrokeView(c, HI_PATHS, -40f, -90f, 2480f, 1120f, 938f, 0x2cffffff, 54f);
+  StrokeView enView = new StrokeView(c, EN_PATHS, -140f, -60f, 2600f, 840f, 728f, 0x2cffffff, 58f);
+  StrokeView hiView = new StrokeView(c, HI_PATHS, -40f, -90f, 2480f, 1120f, 938f, 0x2cffffff, 56f);
   hiView.setAlpha(0f);
   hiView.setScaleX(0.96f);
   hiView.setScaleY(0.96f);
 
-  LinearLayout.LayoutParams enLp = new LinearLayout.LayoutParams(dp(300), dp(112));
-  enLp.bottomMargin = dp(20);
-  LinearLayout.LayoutParams hiLp = new LinearLayout.LayoutParams(dp(230), dp(108));
+  LinearLayout.LayoutParams enLp = new LinearLayout.LayoutParams(dp(290), dp(108));
+  enLp.bottomMargin = dp(18);
+  LinearLayout.LayoutParams hiLp = new LinearLayout.LayoutParams(dp(222), dp(102));
   stage1.addView(enView, enLp);
   stage1.addView(hiView, hiLp);
   splashLayer.addView(stage1, new LayoutParams(-1, -1));
 
-  // Stage 2: Minimal translucent frosted "Made by Dhyan" reveal (NO typing animation)
+  // Image A bottom 3 minimal progress dots
+  LinearLayout stage1Dots = new LinearLayout(c);
+  stage1Dots.setGravity(Gravity.CENTER);
+  for (int i = 0; i < 3; i++) {
+   View d = new View(c);
+   GradientDrawable gd = new GradientDrawable();
+   gd.setCornerRadius(dp(4));
+   gd.setColor(i == 0 ? 0xf2ffffff : 0x55ffffff);
+   d.setBackground(gd);
+   LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(6), dp(6));
+   if (i > 0) dlp.leftMargin = dp(7);
+   stage1Dots.addView(d, dlp);
+  }
+  LayoutParams s1DotsLp = new LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+  s1DotsLp.bottomMargin = dp(34);
+  splashLayer.addView(stage1Dots, s1DotsLp);
+
+  // Stage 2 (Image B): Floating editorial Serif "REAURA / Made by Dhyan / Your next good hour" + Get Started ↗ pill
   FrameLayout stage2 = new FrameLayout(c);
   stage2.setAlpha(0f);
-  stage2.setScaleX(1.06f);
-  stage2.setScaleY(1.06f);
-  stage2.setPadding(dp(28), dp(24), dp(28), dp(24));
+  stage2.setScaleX(1.05f);
+  stage2.setScaleY(1.05f);
+  stage2.setVisibility(GONE);
 
-  FrameLayout capsuleWrap = new FrameLayout(c);
-  capsuleWrap.setClipToOutline(true);
-  capsuleWrap.setOutlineProvider(new ViewOutlineProvider() {
-   @Override public void getOutline(View v, Outline o) {
-    o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(28));
-   }
-  });
-  GradientDrawable capBg = new GradientDrawable();
-  capBg.setColor(0x14ffffff);
-  capBg.setCornerRadius(dp(28));
-  capBg.setStroke(dp(1), 0x38ffffff);
-  capsuleWrap.setBackground(capBg);
-
-  LinearLayout capsule = new LinearLayout(c);
-  capsule.setOrientation(LinearLayout.VERTICAL);
-  capsule.setGravity(Gravity.CENTER);
-  capsule.setPadding(dp(26), dp(30), dp(26), dp(30));
+  LinearLayout centerHero = new LinearLayout(c);
+  centerHero.setOrientation(LinearLayout.VERTICAL);
+  centerHero.setGravity(Gravity.CENTER);
+  centerHero.setPadding(dp(28), dp(24), dp(28), dp(24));
 
   TextView brand = new TextView(c);
   brand.setText("REAURA");
-  brand.setTextSize(11);
-  brand.setLetterSpacing(0.34f);
-  brand.setTextColor(0xa6dce6f8);
+  brand.setTextSize(11.5f);
+  brand.setLetterSpacing(0.36f);
+  brand.setTextColor(0xffd7c6ab);
+  brand.setTypeface(NativeUI.font(c, true));
   brand.setGravity(Gravity.CENTER);
 
   TextView made = new TextView(c);
-  made.setText("Made by Dhyan");
-  made.setTextSize(32);
-  made.setTypeface(NativeUI.font(c, true));
-  made.setLetterSpacing(-0.025f);
+  made.setText("Made by\nDhyan");
+  made.setTextSize(42);
+  made.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+  made.setLineSpacing(0f, 0.96f);
+  made.setLetterSpacing(-0.02f);
   made.setTextColor(0xf2ffffff);
+  made.setShadowLayer(dp(12), 0f, dp(4), 0x8a000000);
   made.setGravity(Gravity.CENTER);
-  made.setPadding(0, dp(10), 0, dp(6));
+  made.setPadding(0, dp(12), 0, dp(12));
+  made.post(() -> {
+   int h = Math.max(dp(90), made.getHeight());
+   made.getPaint().setShader(new LinearGradient(
+    0, 0, 0, h,
+    new int[]{0xffffffff, 0xffaab0bc, 0xfff0f2f7},
+    new float[]{0f, 0.54f, 1f},
+    Shader.TileMode.CLAMP
+   ));
+   made.invalidate();
+  });
 
   TextView tag = new TextView(c);
   tag.setText("Your next good hour");
-  tag.setTextSize(14);
-  tag.setTextColor(0xb8dce6f8);
+  tag.setTextSize(16);
+  tag.setTypeface(Typeface.create(Typeface.SERIF, Typeface.ITALIC));
+  tag.setTextColor(0xded6dae4);
   tag.setGravity(Gravity.CENTER);
 
-  capsule.addView(brand);
-  capsule.addView(made);
-  capsule.addView(tag);
-  capsuleWrap.addView(capsule, new LayoutParams(-1, -2));
+  centerHero.addView(brand);
+  centerHero.addView(made);
+  centerHero.addView(tag);
+  stage2.addView(centerHero, new LayoutParams(-1, -2, Gravity.CENTER));
 
-  View sheenView = new View(c);
-  sheenView.setBackground(new GradientDrawable(
-   GradientDrawable.Orientation.LEFT_RIGHT,
-   new int[]{0x00ffffff, 0x2affffff, 0x00ffffff}
-  ));
-  sheenView.setRotation(18f);
-  sheenView.setAlpha(0f);
-  capsuleWrap.addView(sheenView, new LayoutParams(dp(110), dp(260)));
+  // Image B Bottom full-width frosted "Get Started ↗" pill
+  FrameLayout ctaBtn = new FrameLayout(c);
+  GradientDrawable ctaBg = new GradientDrawable();
+  ctaBg.setColor(0x88181a20);
+  ctaBg.setCornerRadius(dp(28));
+  ctaBg.setStroke(dp(1), 0x42ffffff);
+  ctaBtn.setBackground(ctaBg);
+  ctaBtn.setElevation(dp(8));
 
-  stage2.addView(capsuleWrap, new LayoutParams(-1, -2, Gravity.CENTER));
+  TextView ctaLabel = new TextView(c);
+  ctaLabel.setText("Get Started");
+  ctaLabel.setTextSize(15.5f);
+  ctaLabel.setTypeface(NativeUI.font(c, true));
+  ctaLabel.setTextColor(0xffffffff);
+  ctaBtn.addView(ctaLabel, new LayoutParams(-2, -2, Gravity.CENTER));
+
+  TextView ctaArrow = new TextView(c);
+  ctaArrow.setText("↗");
+  ctaArrow.setTextSize(16.5f);
+  ctaArrow.setTextColor(0xddf0f3f8);
+  LayoutParams arrLp = new LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL);
+  arrLp.rightMargin = dp(22);
+  ctaBtn.addView(ctaArrow, arrLp);
+
+  LayoutParams ctaLp = new LayoutParams(-1, dp(54), Gravity.BOTTOM);
+  ctaLp.leftMargin = dp(24);
+  ctaLp.rightMargin = dp(24);
+  ctaLp.bottomMargin = dp(34);
+  stage2.addView(ctaBtn, ctaLp);
+
   splashLayer.addView(stage2, new LayoutParams(-1, -1));
 
   Button skipSplash = new Button(c);
@@ -367,34 +405,33 @@ final class HelloIntroView extends FrameLayout {
   animHi.addUpdateListener(a -> hiView.setProgress((float) a.getAnimatedValue()));
   animHi.start();
 
-  // 2) Optical reveal "Made by Dhyan" (no typing animation)
+  // 2) Smooth optical transition from Image A -> Image B (Made by Dhyan + Get Started ↗)
   postDelayed(() -> {
    if (finished) return;
    stage1.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).translationY(-dp(12)).setDuration(520).setInterpolator(springEase).start();
+   stage1Dots.animate().alpha(0f).setDuration(350).start();
+   stage2.setVisibility(VISIBLE);
    stage2.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(640).setInterpolator(springEase).start();
    if (Build.VERSION.SDK_INT >= 31) {
-    blurAnim = ValueAnimator.ofFloat(18f, 0f);
+    blurAnim = ValueAnimator.ofFloat(16f, 0f);
     blurAnim.setDuration(780);
     blurAnim.setInterpolator(springEase);
     blurAnim.addUpdateListener(va -> {
      float r = (float) va.getAnimatedValue();
-     capsule.setRenderEffect(r > 0.6f ? RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP) : null);
+     centerHero.setRenderEffect(r > 0.6f ? RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP) : null);
     });
     blurAnim.start();
    }
-   sheenView.setTranslationX(-dp(150));
-   sheenView.setAlpha(1f);
-   sheenView.animate().translationX(dp(400)).alpha(0f).setStartDelay(180).setDuration(1050).setInterpolator(springEase).start();
-  }, 3250);
+  }, 3300);
 
-  // 3) Fade splash away to expose REAL app behind Spotlight Coachmark tour
-  postDelayed(() -> {
+  // 3) Tapping Get Started ↗ enters REAL app + Spotlight Coachmark Tour
+  ctaBtn.setOnClickListener(v -> {
    if (finished) return;
-   splashLayer.animate().alpha(0f).setDuration(480).withEndAction(() -> splashLayer.setVisibility(GONE)).start();
+   splashLayer.animate().alpha(0f).setDuration(420).withEndAction(() -> splashLayer.setVisibility(GONE)).start();
    coachLayer.setVisibility(VISIBLE);
-   coachLayer.animate().alpha(1f).setDuration(420).start();
+   coachLayer.animate().alpha(1f).setDuration(380).start();
    showStepRef[0].run();
-  }, 5350);
+  });
  }
 
  void finishNow() {
@@ -531,13 +568,13 @@ final class HelloIntroView extends FrameLayout {
    float target = progress * totalLen;
    boolean hasTip = false;
 
-   // 4-pass Sculpted 3D Beveled Liquid Glass relief:
-   // Pass 0: Drop shadow underneath, Pass 1: Translucent silver glass body,
-   // Pass 2: Inner bottom-right bevel shade, Pass 3: Razor-sharp top-left specular rim highlight
-   int[] colors = {0x58000000, 0x6ce8ebf2, 0x2e101218, 0xe8ffffff};
-   float[] widths = {rawStroke * 1.18f, rawStroke * 1.02f, rawStroke * 0.62f, rawStroke * 0.24f};
-   float[] offX = {rawStroke * 0.04f, 0f, rawStroke * 0.07f, -rawStroke * 0.06f};
-   float[] offY = {-rawStroke * 0.16f, 0f, -rawStroke * 0.08f, rawStroke * 0.10f};
+   // Image A Metallic Chrome-Glass Relief:
+   // Pass 0: Deep dark drop relief, Pass 1: Bright outer platinum contour,
+   // Pass 2: Dark translucent chrome-mercury body, Pass 3: Sharp top-left silver catchlight + 4-pt star spark
+   int[] colors = {0x7e000000, 0xdcffffff, 0xcc16181e, 0xe8ffffff};
+   float[] widths = {rawStroke * 1.24f, rawStroke * 1.06f, rawStroke * 0.74f, rawStroke * 0.22f};
+   float[] offX = {rawStroke * 0.04f, 0f, 0f, -rawStroke * 0.08f};
+   float[] offY = {-rawStroke * 0.16f, 0f, 0f, rawStroke * 0.10f};
    for (int pass = 0; pass < 4; pass++) {
     canvas.save();
     canvas.translate(offX[pass], offY[pass]);
@@ -566,10 +603,24 @@ final class HelloIntroView extends FrameLayout {
    }
 
    if (hasTip) {
-    tipPaint.setColor(0x3affffff);
-    canvas.drawCircle(tipPos[0], tipPos[1], rawStroke * 1.15f, tipPaint);
-    tipPaint.setColor(0xd2ffffff);
-    canvas.drawCircle(tipPos[0], tipPos[1], rawStroke * 0.45f, tipPaint);
+    float rGlow = rawStroke * 1.15f;
+    tipPaint.setColor(0x44ffffff);
+    canvas.drawCircle(tipPos[0], tipPos[1], rGlow, tipPaint);
+    tipPaint.setColor(0xe6ffffff);
+    canvas.drawCircle(tipPos[0], tipPos[1], rawStroke * 0.36f, tipPaint);
+    // Crisp 4-point lens sparkle on nib
+    Path star = new Path();
+    float arm = rawStroke * 1.55f, pinch = rawStroke * 0.22f;
+    star.moveTo(tipPos[0], tipPos[1] - arm);
+    star.lineTo(tipPos[0] + pinch, tipPos[1] - pinch);
+    star.lineTo(tipPos[0] + arm, tipPos[1]);
+    star.lineTo(tipPos[0] + pinch, tipPos[1] + pinch);
+    star.lineTo(tipPos[0], tipPos[1] + arm);
+    star.lineTo(tipPos[0] - pinch, tipPos[1] + pinch);
+    star.lineTo(tipPos[0] - arm, tipPos[1]);
+    star.lineTo(tipPos[0] - pinch, tipPos[1] - pinch);
+    star.close();
+    canvas.drawPath(star, tipPaint);
    }
    canvas.restore();
   }

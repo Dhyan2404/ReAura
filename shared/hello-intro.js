@@ -82,39 +82,44 @@ function injectIntroStyles() {
     }
     .reaura-minimal-capsule {
       position: relative;
-      overflow: hidden;
-      border-radius: 28px;
-      padding: 30px 36px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.05);
-      backdrop-filter: blur(28px) saturate(150%);
-      -webkit-backdrop-filter: blur(28px) saturate(150%);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 24px 60px rgba(0, 0, 0, 0.55);
+      padding: 12px 24px;
     }
-    .reaura-minimal-capsule::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      width: 45%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.20), transparent);
-      transform: translateX(-140%) skewX(-20deg);
-      pointer-events: none;
-    }
-    .reaura-minimal-capsule.sheen-active::after {
-      animation: reauraSheenSweep 1400ms cubic-bezier(0.22, 1, 0.36, 1) 200ms forwards;
-    }
-    .reaura-glass-title {
-      font-size: clamp(32px, 5.2vw, 44px);
+    .reaura-serif-hero {
+      font-family: 'Georgia', 'Times New Roman', ui-serif, serif;
+      font-size: clamp(38px, 6.8vw, 56px);
       font-weight: 700;
-      line-height: 1.15;
-      background: linear-gradient(170deg, rgba(255,255,255,0.96) 0%, rgba(215,228,248,0.72) 55%, rgba(255,255,255,0.94) 100%);
+      line-height: 0.98;
+      letter-spacing: -0.02em;
+      background: linear-gradient(175deg, #ffffff 0%, #aeb4bf 55%, #f5f7fb 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
+      filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.72));
     }
-    .reaura-glass-title.reveal-on {
+    .reaura-serif-hero.reveal-on {
       animation: reauraGlassReveal 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+    .reaura-cta-pill {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: min(360px, calc(100vw - 48px));
+      height: 54px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(22, 24, 30, 0.62);
+      backdrop-filter: blur(26px) saturate(140%);
+      -webkit-backdrop-filter: blur(26px) saturate(140%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 16px 38px rgba(0,0,0,0.52);
+      color: #ffffff;
+      font-size: 15.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 220ms cubic-bezier(0.22,1,0.36,1), border-color 220ms ease, background 220ms ease;
+    }
+    .reaura-cta-pill:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.42); background: rgba(34,37,45,0.72); }
+    .reaura-cta-pill:active { transform: scale(0.97); }
   `;
   document.head.appendChild(st);
 }
@@ -134,50 +139,56 @@ export function playHelloIntro({ force = false, onDone } = {}) {
 
   const defsSvg = `
     <defs>
-      <linearGradient id="sf-bevel-body" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="rgba(255,255,255,0.68)"/>
-        <stop offset="50%" stop-color="rgba(218,222,230,0.42)"/>
-        <stop offset="100%" stop-color="rgba(248,250,255,0.62)"/>
-      </linearGradient>
-      <filter id="sf-bevel-depth" x="-25%" y="-25%" width="150%" height="150%">
-        <feDropShadow dx="4" dy="16" stdDeviation="14" flood-color="#000000" flood-opacity="0.72"/>
+      <filter id="sf-chrome-depth" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="2" dy="14" stdDeviation="14" flood-color="#000000" flood-opacity="0.82"/>
       </filter>
     </defs>
   `;
 
   root.innerHTML = `
-    <!-- Monochrome Black Titanium splash layer (fades out completely to reveal real app for tutorial) -->
-    <div id="hello-splash" style="position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;background:#050507;color:#f6f8fc;padding:24px;transition:opacity 580ms cubic-bezier(0.22,1,0.36,1);">
+    <!-- Monochrome Black Titanium splash layer matching Image A & Image B -->
+    <div id="hello-splash" style="position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;background:#050507;color:#f6f8fc;padding:24px;transition:opacity 540ms cubic-bezier(0.22,1,0.36,1);">
       <div style="position:absolute;inset:-4%;pointer-events:none;overflow:hidden">
-        <img src="media/intro-bg.jpg" alt="" style="width:100%;height:100%;object-fit:cover;animation:reauraTitDrift 18s ease-in-out infinite;opacity:0.95;" />
-        <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.52) 100%);"></div>
+        <img src="media/intro-bg.jpg" alt="" style="width:100%;height:100%;object-fit:cover;animation:reauraTitDrift 18s ease-in-out infinite;opacity:0.96;" />
+        <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.48) 100%);"></div>
       </div>
-      <button type="button" id="hello-skip-top" style="position:fixed;top:22px;right:22px;z-index:5;padding:8px 15px;border-radius:999px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);backdrop-filter:blur(16px);color:rgba(244,247,255,0.88);font-size:13px;font-weight:500;cursor:pointer;">Skip tutorial</button>
+      <button type="button" id="hello-skip-top" style="position:fixed;top:22px;right:22px;z-index:5;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.20);background:rgba(20,22,28,0.52);backdrop-filter:blur(16px);color:rgba(244,247,255,0.88);font-size:12.5px;font-weight:500;cursor:pointer;">Skip tutorial</button>
 
-      <div id="hello-stage-1" style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:22px;transition:opacity 520ms cubic-bezier(0.22,1,0.36,1), transform 520ms cubic-bezier(0.22,1,0.36,1), filter 520ms ease;max-width:460px;width:100%;">
-        <svg viewBox="-150 -60 2600 840" style="width:100%;max-width:350px;height:auto;overflow:visible">
+      <!-- Image A: Dark Chrome Liquid Glass "hello" + "नमस्ते" + 3 dots -->
+      <div id="hello-stage-1" style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:18px;transition:opacity 520ms cubic-bezier(0.22,1,0.36,1), transform 520ms cubic-bezier(0.22,1,0.36,1), filter 520ms ease;max-width:440px;width:100%;">
+        <svg viewBox="-150 -60 2600 840" style="width:100%;max-width:320px;height:auto;overflow:visible">
           ${defsSvg}
           <g transform="scale(1,-1) translate(0,-728)">
-            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="url(#sf-bevel-body)" stroke-width="62" stroke-linecap="round" stroke-linejoin="round" filter="url(#sf-bevel-depth)"/>`).join('')}
-            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="rgba(18,20,26,0.28)" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" transform="translate(5,-8)"/>`).join('')}
-            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.90)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" transform="translate(-5,8)"/>`).join('')}
+            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" filter="url(#sf-chrome-depth)"/>`).join('')}
+            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="rgba(18,20,26,0.78)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" transform="translate(-5,7)"/>`).join('')}
           </g>
         </svg>
-        <svg id="hello-svg-hi" viewBox="-40 -90 2480 1120" style="width:76%;max-width:268px;height:auto;overflow:visible;opacity:0;transform:scale(0.97);transition:opacity 340ms ease, transform 400ms cubic-bezier(0.22,1,0.36,1)">
+        <svg id="hello-svg-hi" viewBox="-40 -90 2480 1120" style="width:72%;max-width:248px;height:auto;overflow:visible;opacity:0;transform:scale(0.97);transition:opacity 340ms ease, transform 400ms cubic-bezier(0.22,1,0.36,1)">
           <g transform="scale(1,-1) translate(0,-938)">
-            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="url(#sf-bevel-body)" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" filter="url(#sf-bevel-depth)"/>`).join('')}
-            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="rgba(18,20,26,0.28)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round" transform="translate(5,-8)"/>`).join('')}
-            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.90)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" transform="translate(-5,8)"/>`).join('')}
+            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" filter="url(#sf-chrome-depth)"/>`).join('')}
+            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="rgba(18,20,26,0.78)" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" transform="translate(-5,7)"/>`).join('')}
           </g>
         </svg>
       </div>
+      <div id="stage-1-dots" style="position:fixed;bottom:34px;left:0;right:0;z-index:3;display:flex;justify-content:center;gap:7px;transition:opacity 400ms ease">
+        <span style="width:6px;height:6px;border-radius:999px;background:#ffffff;opacity:0.95"></span>
+        <span style="width:6px;height:6px;border-radius:999px;background:#ffffff;opacity:0.32"></span>
+        <span style="width:6px;height:6px;border-radius:999px;background:#ffffff;opacity:0.32"></span>
+      </div>
 
-      <div id="hello-stage-2" style="position:absolute;inset:0;display:grid;place-items:center;opacity:0;transform:scale(0.96);pointer-events:none;transition:opacity 600ms cubic-bezier(0.22,1,0.36,1), transform 600ms cubic-bezier(0.22,1,0.36,1);padding:24px;">
-        <div id="made-by-capsule" class="reaura-minimal-capsule" style="text-align:center;max-width:420px;width:100%;">
-          <div style="font-size:11px;letter-spacing:0.32em;text-transform:uppercase;color:rgba(218,228,246,0.68);margin-bottom:12px">REAURA</div>
-          <div id="made-by-title" class="reaura-glass-title">Made by Dhyan</div>
-          <div style="margin-top:10px;font-size:13.5px;color:rgba(218,228,246,0.74)">Your next good hour</div>
+      <!-- Image B: Floating Serif "REAURA / Made by Dhyan / Your next good hour" + Bottom "Get Started ↗" -->
+      <div id="hello-stage-2" style="position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:scale(0.97);pointer-events:none;transition:opacity 600ms cubic-bezier(0.22,1,0.36,1), transform 600ms cubic-bezier(0.22,1,0.36,1);padding:24px;">
+        <div class="reaura-minimal-capsule" style="text-align:center;max-width:440px;width:100%;">
+          <div style="font-size:11.5px;letter-spacing:0.36em;text-transform:uppercase;color:#d7c6ab;margin-bottom:14px;font-weight:500">REAURA</div>
+          <div id="made-by-title" class="reaura-serif-hero">Made by<br>Dhyan</div>
+          <div style="margin-top:14px;font-family:'Georgia','Times New Roman',serif;font-style:italic;font-size:16.5px;color:rgba(218,222,232,0.88)">Your next good hour</div>
         </div>
+        <button type="button" id="hello-get-started" class="reaura-cta-pill" style="position:fixed;bottom:34px;left:50%;transform:translateX(-50%);">
+          <span>Get Started</span>
+          <span style="position:absolute;right:22px;font-size:16px;opacity:0.86">↗</span>
+        </button>
       </div>
     </div>
 
@@ -358,23 +369,25 @@ export function playHelloIntro({ force = false, onDone } = {}) {
     animateLayeredPaths('.sf-hello-hi-stroke', HELLO_HI_PATHS.length, 1450, 40);
   }, Math.min(1600, enEnd)));
 
-  // 2) Smooth optical frosted reveal for "Made by Dhyan"
-  timers.push(setTimeout(() => {
-    const s1 = root.querySelector('#hello-stage-1');
-    const s2 = root.querySelector('#hello-stage-2');
-    if (s1) { s1.style.opacity = '0'; s1.style.filter = 'blur(12px)'; s1.style.transform = 'scale(0.94) translateY(-10px)'; }
-    if (s2) { s2.style.opacity = '1'; s2.style.transform = 'scale(1)'; }
-    root.querySelector('#made-by-capsule')?.classList.add('sheen-active');
-    root.querySelector('#made-by-title')?.classList.add('reveal-on');
-  }, 3300));
-
-  // 3) Fade obsidian splash cleanly away into the REAL app + Coachmark Spotlight tour
-  timers.push(setTimeout(() => {
+  const startCoachTour = () => {
+    if (closed) return;
     const splash = root.querySelector('#hello-splash');
     const coach = root.querySelector('#reaura-coach-layer');
     if (splash) { splash.style.opacity = '0'; splash.style.pointerEvents = 'none'; }
     if (coach) { coach.style.opacity = '1'; coach.style.pointerEvents = 'auto'; }
     window.addEventListener('resize', positionCoachmark);
     showCoachStep(0);
-  }, 5450));
+  };
+  root.querySelector('#hello-get-started').addEventListener('click', startCoachTour);
+
+  // 2) Smooth optical transition from Image A -> Image B ("Made by Dhyan" + Get Started ↗)
+  timers.push(setTimeout(() => {
+    const s1 = root.querySelector('#hello-stage-1');
+    const d1 = root.querySelector('#stage-1-dots');
+    const s2 = root.querySelector('#hello-stage-2');
+    if (s1) { s1.style.opacity = '0'; s1.style.filter = 'blur(12px)'; s1.style.transform = 'scale(0.94) translateY(-10px)'; }
+    if (d1) d1.style.opacity = '0';
+    if (s2) { s2.style.opacity = '1'; s2.style.transform = 'scale(1)'; s2.style.pointerEvents = 'auto'; }
+    root.querySelector('#made-by-title')?.classList.add('reveal-on');
+  }, 3350));
 }
