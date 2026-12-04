@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ReAura \u00b7 Focus & daily goals",
   "version": "28.0.0",
-  "description": "ReAura — Liquid-glass study & focus timer, on-device app & Shorts blocker, JEE syllabus & FR05 timetable planner, adaptive System themes, and Focus vs Distraction Spotlight Leaderboard.",
+  "description": "ReAura — Liquid-glass study & focus timer, BYOK free-tier Gemini AI, zero-billing sync, on-device app & Shorts blocker, JEE syllabus & FR05 timetable, adaptive System themes, and Spotlight Leaderboard.",
   "minimum_chrome_version": "120",
   "permissions": [
     "storage",

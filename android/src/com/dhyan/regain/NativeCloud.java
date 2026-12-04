@@ -120,7 +120,7 @@ final class NativeCloud {
   ensure();sync(true);
  }
  NativeCloud(NativeStore s){this.s=s;JSONObject c;try{c=J.obj(NativeStore.read(s.context.getAssets().open("firebase-defaults.json")));}catch(Exception e){c=new JSONObject();}config=c;}
- String database(){return s.prefs.getString("databaseId","dhyan");}
+ String database(){return s.prefs.getString("databaseId","(default)");}
  String root(){return "projects/"+config.optString("projectId")+"/databases/"+database()+"/documents";}
  String base(){return "https://firestore.googleapis.com/v1/"+root();}
  JSONObject request(String url,String method,JSONObject body,boolean auth)throws Exception{return raw(url,method,body==null?null:body.toString(),"application/json",auth);}

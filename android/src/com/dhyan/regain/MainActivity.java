@@ -1230,7 +1230,7 @@ public class MainActivity extends Activity {
   switcher(awareness,"Super Battery Saver",FocusToolsService.superBatterySaver(this),on->{s.prefs.edit().putBoolean("superBatterySaver",on).apply();if(on){ReminderReceiver.schedule(this);FocusToolsService.stop(this);toast("Super Battery Saver on · 0% background drain.");}else{FocusToolsService.ensure(this);toast("Background tracking & sync resumed.");}render();});
   note(awareness,"Stops all background services, polling, and sync when closed. Running timers move to cloud + system alarm and compute the exact time difference when you reopen ReAura.");
   policySwitch(awareness,"Activity tracking","tracking");policySwitch(awareness,"AI app classification","aiEnabled");
-  actionRow(awareness,"AI configuration",ActivityMonitor.configured(this)?"Key saved on this phone":"No API key saved",this::aiDialog);
+  actionRow(awareness,"BYOK · Gemini AI key",ActivityMonitor.configured(this)?"Personal key saved (0 billing)":"Tap to add free key (BYOK)",this::aiDialog);
   actionRow(awareness,"Phone permissions",(blockingEnabled()?"Blocking ready":"Blocking needs permission")+" · "+(UsageReader.allowed(this)?"Usage ready":"Usage needs permission"),this::permissionSheet);
   LinearLayout backup=card();heading(backup,"History & privacy");
   actionRow(backup,"Export backup","Save goals, history and preferences",()->startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"ReAura-"+J.day(SyncClock.now())+".json"),41));
@@ -1240,7 +1240,7 @@ public class MainActivity extends Activity {
   note(aboutMe,"Built by Dhyan Patel");
   actionRow(aboutMe,"Instagram","@dhyan._patel_",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://instagram.com/dhyan._patel_"))));
   actionRow(aboutMe,"GitHub","github.com/Dhyan2404/ReAura",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/Dhyan2404/ReAura"))));
-  TextView about=note(content,"ReAura 4.1 · native Android\nCharacter artwork from your supplied APK.");about.setTextSize(11);about.setGravity(Gravity.CENTER);
+  TextView about=note(content,"ReAura 4.2 · native Android\nCharacter artwork from your supplied APK.");about.setTextSize(11);about.setGravity(Gravity.CENTER);
  }
  void accountCard(){
  LinearLayout account=card();heading(account,"Your ReAura space");
@@ -1449,8 +1449,16 @@ public class MainActivity extends Activity {
  }
  void aiDialog(){
   LinearLayout box=column();
-  note(box,"Gemini & 4Hydrogen automatically check unknown apps for entertainment, streaming, gaming, study, or work, and parse weekly PDF timetables. No screenshots or passwords leave this phone.");
-  EditText key=field(box,ActivityMonitor.configured(this)?"New API key (blank keeps current key)":"Gemini API key","",false);
+  note(box,"BYOK (Bring Your Own Key) — calls Gemini directly from this phone with zero Firebase Blaze billing. No screenshots or passwords leave your phone.");
+  LinearLayout guide=column();
+  guide.setPadding(dp(12),dp(10),dp(12),dp(10));
+  guide.setBackground(NativeUI.panel(this,AppAppearance.well(this),14));
+  TextView gt=text("How to get a free Gemini API key",12,INK);gt.setTypeface(NativeUI.font(this,true));guide.addView(gt);
+  TextView gs=text("1. Open aistudio.google.com/apikey & sign in with Gmail.\n2. Tap Create API key (free tier — no billing card needed).\n3. Copy the AIza… key and paste it below.",12,MUTED);
+  gs.setPadding(0,dp(4),0,dp(8));guide.addView(gs);
+  button(guide,"Get Free Gemini API Key ↗",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://aistudio.google.com/apikey"))),false);
+  box.addView(guide);
+  EditText key=field(box,ActivityMonitor.configured(this)?"New API key (blank keeps current key)":"Paste free Gemini API key (AIza…)","",false);
   key.setInputType(129);
   TextView ml=text("Model",12,MUTED);ml.setPadding(0,dp(12),0,dp(7));box.addView(ml);
   Spinner modelSpin=new Spinner(this);
@@ -1470,7 +1478,7 @@ public class MainActivity extends Activity {
    public void onNothingSelected(AdapterView<?> p){}
   });
   button(box,"Remove saved AI key",()->{String error=ActivityMonitor.saveKey(this,"",ActivityMonitor.DEFAULT_MODEL);if(!error.isEmpty())throw new IllegalStateException(error);toast("AI key removed.");},false);
-  showForm("AI tracking & model",box,()->{
+  showForm("BYOK · Gemini & 4Hydrogen AI",box,()->{
    int pos=modelSpin.getSelectedItemPosition();
    String chosen=pos==ids.size()-1?customModel.getText().toString().trim():ids.get(pos);
    if(chosen.isEmpty()||!chosen.matches("[a-zA-Z0-9._-]{1,100}"))throw new IllegalArgumentException("Choose or enter a valid model name.");

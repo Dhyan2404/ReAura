@@ -1,5 +1,5 @@
 // Public connection settings, never credentials. Named databases are explicit.
-export const DEFAULT_DATABASE='dhyan';
+export const DEFAULT_DATABASE='(default)';
 export function databaseID(input,project='regain-d1'){
  let value=String(input||'').trim();
  if(value.startsWith('https://')){
@@ -10,7 +10,7 @@ export function databaseID(input,project='regain-d1'){
   if(value==='-default-')value='(default)';
   if(!value)throw new Error('Open the database Data tab and copy its complete URL, or enter its Database ID.');
  }
- if(value===DEFAULT_DATABASE||value==='(default)')return value;
+ if(value===DEFAULT_DATABASE||value==='(default)'||value==='dhyan')return value;
  if(!/^[a-z][a-z0-9-]{2,61}[a-z0-9]$/.test(value))throw new Error('Enter the Database ID, not a collection name. Use (default) only if that exact database exists.');
  return value;
 }

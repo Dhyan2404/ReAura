@@ -24,3 +24,17 @@ export function modelSelectHTML(name = 'model', current = DEFAULT_AI_MODEL, id =
     .map(m => `<option value="${esc(m.id)}" ${m.id === selected ? 'selected' : ''}>${esc(m.label)}</option>`)
     .join('')}</select>`;
 }
+
+/** Shared Bring-Your-Own-Key (BYOK) free Gemini API key setup guide (zero billing needed). */
+export const BYOK_GUIDE_HTML = `
+  <div class="note" style="margin:10px 0 14px">
+    <strong>BYOK · Bring Your Own Key (Zero Billing Required)</strong>
+    <ol class="small muted" style="margin:6px 0 8px;padding-left:18px;line-height:1.65">
+      <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:600">Google AI Studio (aistudio.google.com/apikey) ↗</a> and sign in with Gmail.</li>
+      <li>Click <strong>Create API key</strong> and select any Google Cloud project (Google AI Studio’s free tier needs no billing card).</li>
+      <li>Copy your <code>AIza…</code> key and paste it below.</li>
+      <li>Your key stays <strong>only on this device</strong> and calls Gemini directly — no Firebase Blaze plan needed.</li>
+    </ol>
+    <a class="btn secondary small" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get Free Gemini API Key ↗</a>
+  </div>
+`;

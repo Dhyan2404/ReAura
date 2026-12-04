@@ -1,6 +1,6 @@
 {
   "firestore": {
-    "database": "dhyan",
+    "database": "(default)",
     "rules": "firebase/firestore.rules"
   },
   "emulators": {
@@ -16,9 +16,5 @@
       "host": "127.0.0.1",
       "port": 9099
     }
-  },
-  "functions": {
-    "source": "backend",
-    "runtime": "nodejs22"
   }
 }

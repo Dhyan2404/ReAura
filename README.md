@@ -1,4 +1,4 @@
-# ReAura (v4.1)
+# ReAura (v4.2)
 
 Liquid-glass JEE study planner, live focus timer, on-device app & Shorts blocker, 2D PDF timetable importer, adaptive system themes, and Focus Champion vs Most Distracted Spotlight Leaderboard across Android, Desktop, Web, and Browser Extension.
 
@@ -11,6 +11,13 @@ Liquid-glass JEE study planner, live focus timer, on-device app & Shorts blocker
 - **On-Device App, Shorts & Reels Blocking**: Blocks chosen apps, YouTube Shorts, and Instagram Reels locally with zero screen content uploaded.
 - **Cross-Device & Multi-Phone QR Sync**: Sign in with Google or scan `ZXing` QR codes across two Android phones, PC, or browser.
 - **In-App GitHub Updater**: Displays an update badge beside *ReAura* whenever a newer GitHub release `.apk` is available.
+- **BYOK (Bring Your Own Key) · Zero Firebase Billing**: Runs directly on Google's free-tier Gemini API key (`AIza…`) stored strictly on-device, and defaults Firestore sync to `(default)` on the free Firebase Spark plan.
+
+## BYOK: How to Get a Free Gemini API Key (No Billing Needed)
+1. Open **[Google AI Studio (`aistudio.google.com/apikey`)](https://aistudio.google.com/apikey)** and sign in with Gmail.
+2. Click **Create API key** (no credit card or Firebase Blaze billing required for Google AI Studio's free tier).
+3. Copy your `AIza…` key and paste it in **Settings → BYOK · Gemini AI key** (Android, Desktop, Web, or Browser Extension).
+4. For Firebase cloud sync without billing, keep Database ID set to **`(default)`** (free Spark tier) and deploy only rules (`npx firebase deploy --only firestore:rules`).
 
 ## Repository Layout
 - `android/` — Native Android app (`com.dhyan.regain.v4`), builds via `build-android.py`
