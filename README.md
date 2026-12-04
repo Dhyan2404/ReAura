@@ -1,4 +1,4 @@
-# ReAura (v3.79)
+# ReAura (v4.0)
 
 Liquid-glass JEE study planner, NTA/focus timer, on-device app blocker, 2D PDF timetable importer, and cross-device cloud sync across Android, Desktop, Web, and Browser Extension.
 
