@@ -6,7 +6,7 @@ import {FOCUS_DEFAULTS,validateFocus,focusState,effectiveSettings,exceptionHosts
 import {TRACK_DEFAULTS,validateTracking} from './activity-core.js';
 export const DEFAULT_SETTINGS = {
   ...TRACK_DEFAULTS,...FOCUS_DEFAULTS,...LUX_DEFAULTS,...STUDIO_DEFAULTS,
-  ecosystemTheme:'dark',glassRestored9:true,shortProtection:'always',reelsOnly:false,sharedInstagramFeed:false,
+  ecosystemTheme:'bw',glassRestored9:true,shortProtection:'always',reelsOnly:false,sharedInstagramFeed:false,
   name: 'Dhyan', track: 'Class 11 · JEE', batchCode: 'FR05', goalMinutes: 240, theme: 'regain', webgl: true,
   reducedMotion: false, sounds: true, subjects: ['Physics', 'Chemistry', 'Maths', 'Revision'],
   focusMinutes: 50, breakMinutes: 10, longBreakMinutes: 25, rounds: 4,

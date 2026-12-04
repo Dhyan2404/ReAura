@@ -1,9 +1,9 @@
-# ReAura (v4.2)
+# ReAura (v4.3)
 
 Liquid-glass JEE study planner, live focus timer, on-device app & Shorts blocker, 2D PDF timetable importer, adaptive system themes, and Focus Champion vs Most Distracted Spotlight Leaderboard across Android, Desktop, Web, and Browser Extension.
 
 ## Key Features
-- **Apple Setup Intro & Real In-App Spotlight Coachmark Tour**: Minimal obsidian *hello* → *नमस्ते* (`SF-Hello`) strokes → frosted *Made by Dhyan* reveal, fading directly into the live app with spotlight coachmark callouts over **Focus & Time**, **On-Device Blocking**, **JEE Syllabus & FR05 Timetable**, **Spotlight Leaderboard**, and **System Theme & Replay**.
+- **Black Titanium Intro & Sculpted 3D Bevel Font + In-App Coachmark Tour**: Matte Black Titanium folded planes backdrop, 3D beveled liquid-glass *hello* → *नमस्ते* (`SF-Hello`) strokes, frosted *Made by Dhyan* reveal, fading straight into a live app Coachmark tour over **Focus & Time**, **On-Device Blocking**, **JEE Syllabus & FR05 Timetable**, **Spotlight Leaderboard**, and **Default Black OLED Theme & Replay**.
 - **Spotlight Leaderboard (Most Focused vs Most Distracted)**: Highlights the **#1 Most Time Focused** champion and the **Most Distracted** person side-by-side with live Cloud Firestore totals.
 - **System Themes & Liquid Glass Frost**: Instant switching between **System**, **Dark**, **Light**, and **Black & White OLED** themes with adjustable glass blur.
 - **Super Battery Saver**: Stops background polling, sync, and Accessibility inspection when closed (0% background drain) while preserving timer progress in Cloud Firestore + `AlarmManager`.

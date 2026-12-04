@@ -44,6 +44,7 @@ final class HelloIntroView extends FrameLayout {
  private int tutIndex = 0;
  private final Runnable onDone;
  private ValueAnimator animEn, animHi, blurAnim;
+ private AnimatorSet bgDrift;
 
  HelloIntroView(Context c, StepDriver driver, Runnable onDone) {
   super(c);
@@ -55,12 +56,35 @@ final class HelloIntroView extends FrameLayout {
   PathInterpolator springEase = new PathInterpolator(0.22f, 1f, 0.36f, 1f);
   int ink = 0xfff5f8ff;
 
-  // 1) Clean obsidian splash layer (fades completely to reveal REAL app for in-app Coachmark)
+  // 1) Black Titanium splash layer (fades completely to reveal REAL app for in-app Coachmark)
   FrameLayout splashLayer = new FrameLayout(c);
-  splashLayer.setBackground(new GradientDrawable(
+  splashLayer.setBackgroundColor(0xff050507);
+
+  ImageView bgImg = new ImageView(c);
+  bgImg.setImageResource(R.drawable.intro_bg);
+  bgImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+  bgImg.setScaleX(1.08f);
+  bgImg.setScaleY(1.08f);
+  splashLayer.addView(bgImg, new LayoutParams(-1, -1));
+
+  bgDrift = new AnimatorSet();
+  ObjectAnimator sx = ObjectAnimator.ofFloat(bgImg, View.SCALE_X, 1.04f, 1.12f);
+  ObjectAnimator sy = ObjectAnimator.ofFloat(bgImg, View.SCALE_Y, 1.04f, 1.12f);
+  for (ObjectAnimator a : new ObjectAnimator[]{sx, sy}) {
+   a.setDuration(14000L);
+   a.setRepeatCount(ValueAnimator.INFINITE);
+   a.setRepeatMode(ValueAnimator.REVERSE);
+   a.setInterpolator(springEase);
+  }
+  bgDrift.playTogether(sx, sy);
+  bgDrift.start();
+
+  View splashScrim = new View(c);
+  splashScrim.setBackground(new GradientDrawable(
    GradientDrawable.Orientation.TOP_BOTTOM,
-   new int[]{0xff0c1220, 0xff05070e, 0xff030409}
+   new int[]{0x18000000, 0x10000000, 0x52000000}
   ));
+  splashLayer.addView(splashScrim, new LayoutParams(-1, -1));
 
   LinearLayout stage1 = new LinearLayout(c);
   stage1.setOrientation(LinearLayout.VERTICAL);
@@ -379,6 +403,7 @@ final class HelloIntroView extends FrameLayout {
   if (animEn != null) animEn.cancel();
   if (animHi != null) animHi.cancel();
   if (blurAnim != null) blurAnim.cancel();
+  if (bgDrift != null) bgDrift.cancel();
   animate().alpha(0f).setDuration(360).withEndAction(() -> {
    ViewGroup p = (ViewGroup) getParent();
    if (p != null) p.removeView(this);
@@ -506,10 +531,16 @@ final class HelloIntroView extends FrameLayout {
    float target = progress * totalLen;
    boolean hasTip = false;
 
-   // Pass 1: Chromatic aura, Pass 2: Translucent frosted body, Pass 3: Crisp specular core
-   int[] colors = {haloColor, 0x7affffff, 0xf2ffffff};
-   float[] widths = {rawStroke * 1.90f, rawStroke * 1.05f, rawStroke * 0.34f};
-   for (int pass = 0; pass < 3; pass++) {
+   // 4-pass Sculpted 3D Beveled Liquid Glass relief:
+   // Pass 0: Drop shadow underneath, Pass 1: Translucent silver glass body,
+   // Pass 2: Inner bottom-right bevel shade, Pass 3: Razor-sharp top-left specular rim highlight
+   int[] colors = {0x58000000, 0x6ce8ebf2, 0x2e101218, 0xe8ffffff};
+   float[] widths = {rawStroke * 1.18f, rawStroke * 1.02f, rawStroke * 0.62f, rawStroke * 0.24f};
+   float[] offX = {rawStroke * 0.04f, 0f, rawStroke * 0.07f, -rawStroke * 0.06f};
+   float[] offY = {-rawStroke * 0.16f, 0f, -rawStroke * 0.08f, rawStroke * 0.10f};
+   for (int pass = 0; pass < 4; pass++) {
+    canvas.save();
+    canvas.translate(offX[pass], offY[pass]);
     paint.setColor(colors[pass]);
     paint.setStrokeWidth(widths[pass]);
     float acc = 0f;
@@ -524,20 +555,21 @@ final class HelloIntroView extends FrameLayout {
       pm.setPath(paths.get(i), false);
       pm.getSegment(0f, seg, drawPath, true);
       canvas.drawPath(drawPath, paint);
-      if (pass == 2 && progress < 0.995f) {
+      if (pass == 3 && progress < 0.995f) {
        pm.getPosTan(seg, tipPos, null);
        hasTip = true;
       }
      }
      acc += len;
     }
+    canvas.restore();
    }
 
    if (hasTip) {
-    tipPaint.setColor(0x469cd8ff);
-    canvas.drawCircle(tipPos[0], tipPos[1], rawStroke * 1.25f, tipPaint);
-    tipPaint.setColor(0xb8ffffff);
-    canvas.drawCircle(tipPos[0], tipPos[1], rawStroke * 0.55f, tipPaint);
+    tipPaint.setColor(0x3affffff);
+    canvas.drawCircle(tipPos[0], tipPos[1], rawStroke * 1.15f, tipPaint);
+    tipPaint.setColor(0xd2ffffff);
+    canvas.drawCircle(tipPos[0], tipPos[1], rawStroke * 0.45f, tipPaint);
    }
    canvas.restore();
   }

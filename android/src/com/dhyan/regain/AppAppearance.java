@@ -5,7 +5,7 @@ import android.content.res.Configuration;
 
 /** Appearance is local to the Activity; overlays and blocking services keep their own palette. */
 final class AppAppearance {
- static String choice(Context c){return c.getSharedPreferences("appearance",0).getString("theme","light");}
+ static String choice(Context c){return c.getSharedPreferences("appearance",0).getString("theme","bw");}
  static boolean bw(Context c){return c instanceof MainActivity&&"bw".equals(choice(c));}
  static boolean light(Context c){
   if(!(c instanceof MainActivity)||bw(c))return false;

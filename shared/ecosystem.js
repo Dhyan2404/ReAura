@@ -3,7 +3,7 @@ import {dedupeUsage} from "../extension/usage-dedupe.js";
 export const CATEGORIES=['study','productive','distraction','communication','neutral','unknown'];
 export const CATEGORY_LABELS={study:'Study',productive:'Productive',distraction:'Distracted',communication:'Communication',neutral:'Neutral',unknown:'Unclassified'};
 export const AI_ENDPOINT='https://asia-southeast1-regain-d1.cloudfunctions.net/regainAI';
-export const POLICY_DEFAULTS={type:'policy',shorts:true,reels:true,youtubeFeed:false,instagramFeed:false,shortMode:'always',strictDefault:false,overlay:true,overlaySize:72,tracking:true,aiEnabled:true,theme:'light',siteMode:'block',siteProtection:'focus',blockedSites:[],allowedSites:[],siteLimits:[]};
+export const POLICY_DEFAULTS={type:'policy',shorts:true,reels:true,youtubeFeed:false,instagramFeed:false,shortMode:'always',strictDefault:false,overlay:true,overlaySize:72,tracking:true,aiEnabled:true,theme:'bw',siteMode:'block',siteProtection:'focus',blockedSites:[],allowedSites:[],siteLimits:[]};
 export function localCategory(name=''){
  const s=String(name).toLowerCase();
  if(/classroom|aakash|ncert|khanacademy|vidyakul|anki|lecture|physics|chemistry|maths|gtu|coursera|udemy|edx|unacademy|physicswallah|pw\.live|byjus|vedantu|toppr|doubtnut|allen|duolingo|quizlet|brilliant|geeksforgeeks|leetcode|hackerrank|w3schools|scholar|studocu|brainly|textbook/.test(s))return 'study';

@@ -1240,7 +1240,7 @@ public class MainActivity extends Activity {
   note(aboutMe,"Built by Dhyan Patel");
   actionRow(aboutMe,"Instagram","@dhyan._patel_",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://instagram.com/dhyan._patel_"))));
   actionRow(aboutMe,"GitHub","github.com/Dhyan2404/ReAura",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/Dhyan2404/ReAura"))));
-  TextView about=note(content,"ReAura 4.2 · native Android\nCharacter artwork from your supplied APK.");about.setTextSize(11);about.setGravity(Gravity.CENTER);
+  TextView about=note(content,"ReAura 4.3 · native Android\nCharacter artwork from your supplied APK.");about.setTextSize(11);about.setGravity(Gravity.CENTER);
  }
  void accountCard(){
  LinearLayout account=card();heading(account,"Your ReAura space");

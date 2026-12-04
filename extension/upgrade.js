@@ -27,5 +27,5 @@ export async function seedPersonalKey(api){
  await api.storage.local.remove(['geminiCredential','personalDefaultRevision']);
  await api.storage.session.remove('geminiCredential');
  const d=await api.storage.local.get(['ecosystemVersion','settings']);
- if(d.ecosystemVersion!==7){const settings={...d.settings,trackingEnabled:true,aiEnabled:true,theme:'regain',ecosystemTheme:d.settings?.ecosystemTheme||'light',shortProtection:'always',sharedInstagramFeed:!!d.settings?.instagram,accentColor:d.settings?.accentColor==='#b8a0ff'?'#c6f58b':d.settings?.accentColor||'#c6f58b',webgl:false};await api.storage.local.set({settings,ecosystemVersion:7});}
+ if(d.ecosystemVersion!==7){const settings={...d.settings,trackingEnabled:true,aiEnabled:true,theme:'regain',ecosystemTheme:d.settings?.ecosystemTheme||'bw',shortProtection:'always',sharedInstagramFeed:!!d.settings?.instagram,accentColor:d.settings?.accentColor==='#b8a0ff'?'#c6f58b':d.settings?.accentColor||'#c6f58b',webgl:false};await api.storage.local.set({settings,ecosystemVersion:7});}
 }

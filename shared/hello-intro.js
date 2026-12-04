@@ -62,6 +62,11 @@ function injectIntroStyles() {
   const st = document.createElement('style');
   st.id = 'reaura-hello-styles';
   st.textContent = `
+    @keyframes reauraTitDrift {
+      0%   { transform: scale(1.02) translate3d(-0.8%, -0.6%, 0); }
+      50%  { transform: scale(1.08) translate3d(0.8%, 0.6%, 0); }
+      100% { transform: scale(1.02) translate3d(-0.8%, -0.6%, 0); }
+    }
     @keyframes reauraSheenSweep {
       0%   { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
       25%  { opacity: 0.65; }
@@ -129,33 +134,40 @@ export function playHelloIntro({ force = false, onDone } = {}) {
 
   const defsSvg = `
     <defs>
-      <linearGradient id="sf-glass-fill" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="rgba(255,255,255,0.92)"/>
-        <stop offset="52%" stop-color="rgba(220,235,255,0.68)"/>
-        <stop offset="100%" stop-color="rgba(255,255,255,0.94)"/>
+      <linearGradient id="sf-bevel-body" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="rgba(255,255,255,0.68)"/>
+        <stop offset="50%" stop-color="rgba(218,222,230,0.42)"/>
+        <stop offset="100%" stop-color="rgba(248,250,255,0.62)"/>
       </linearGradient>
+      <filter id="sf-bevel-depth" x="-25%" y="-25%" width="150%" height="150%">
+        <feDropShadow dx="4" dy="16" stdDeviation="14" flood-color="#000000" flood-opacity="0.72"/>
+      </filter>
     </defs>
   `;
 
   root.innerHTML = `
-    <!-- Clean Apple obsidian splash layer (fades out completely to reveal real app for tutorial) -->
-    <div id="hello-splash" style="position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%, #111829 0%, #060810 68%, #04050a 100%);color:#f6f8fc;padding:24px;transition:opacity 580ms cubic-bezier(0.22,1,0.36,1);">
+    <!-- Monochrome Black Titanium splash layer (fades out completely to reveal real app for tutorial) -->
+    <div id="hello-splash" style="position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;background:#050507;color:#f6f8fc;padding:24px;transition:opacity 580ms cubic-bezier(0.22,1,0.36,1);">
+      <div style="position:absolute;inset:-4%;pointer-events:none;overflow:hidden">
+        <img src="media/intro-bg.jpg" alt="" style="width:100%;height:100%;object-fit:cover;animation:reauraTitDrift 18s ease-in-out infinite;opacity:0.95;" />
+        <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.52) 100%);"></div>
+      </div>
       <button type="button" id="hello-skip-top" style="position:fixed;top:22px;right:22px;z-index:5;padding:8px 15px;border-radius:999px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);backdrop-filter:blur(16px);color:rgba(244,247,255,0.88);font-size:13px;font-weight:500;cursor:pointer;">Skip tutorial</button>
 
-      <div id="hello-stage-1" style="display:flex;flex-direction:column;align-items:center;gap:22px;transition:opacity 520ms cubic-bezier(0.22,1,0.36,1), transform 520ms cubic-bezier(0.22,1,0.36,1), filter 520ms ease;max-width:460px;width:100%;">
+      <div id="hello-stage-1" style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:22px;transition:opacity 520ms cubic-bezier(0.22,1,0.36,1), transform 520ms cubic-bezier(0.22,1,0.36,1), filter 520ms ease;max-width:460px;width:100%;">
         <svg viewBox="-150 -60 2600 840" style="width:100%;max-width:350px;height:auto;overflow:visible">
           ${defsSvg}
           <g transform="scale(1,-1) translate(0,-728)">
-            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="94" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
-            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="url(#sf-glass-fill)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
-            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.96)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="url(#sf-bevel-body)" stroke-width="62" stroke-linecap="round" stroke-linejoin="round" filter="url(#sf-bevel-depth)"/>`).join('')}
+            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="rgba(18,20,26,0.28)" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" transform="translate(5,-8)"/>`).join('')}
+            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.90)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" transform="translate(-5,8)"/>`).join('')}
           </g>
         </svg>
         <svg id="hello-svg-hi" viewBox="-40 -90 2480 1120" style="width:76%;max-width:268px;height:auto;overflow:visible;opacity:0;transform:scale(0.97);transition:opacity 340ms ease, transform 400ms cubic-bezier(0.22,1,0.36,1)">
           <g transform="scale(1,-1) translate(0,-938)">
-            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="92" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
-            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="url(#sf-glass-fill)" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
-            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.96)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="url(#sf-bevel-body)" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" filter="url(#sf-bevel-depth)"/>`).join('')}
+            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="rgba(18,20,26,0.28)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round" transform="translate(5,-8)"/>`).join('')}
+            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.90)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" transform="translate(-5,8)"/>`).join('')}
           </g>
         </svg>
       </div>

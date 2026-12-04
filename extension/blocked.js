@@ -18,7 +18,7 @@ let blockCtx = resolveBlockContext(params, {}, {});
 
 function applyTheme() {
   const s = currentData.settings || {};
-  const theme = s.ecosystemTheme || 'dark';
+  const theme = s.ecosystemTheme || 'bw';
   document.documentElement.dataset.theme = theme === 'system' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') : theme;
   document.documentElement.dataset.reduced = String(!!s.reducedMotion);
   const frost = Number.isFinite(Number(s.glassFrost)) ? Number(s.glassFrost) : 60;
