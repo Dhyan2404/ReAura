@@ -1,23 +1,31 @@
-Current Android release: [README-UI16.md](README-UI16.md). Solid-color premium UI, Android 16.0.0; Windows 15.0.0 and extension 19.0.0 unchanged. Older notes below describe earlier releases.
+# ReAura (v3.78)
 
-Latest Android update: [README-UI15.1.0.md](README-UI15.1.0.md). Android 15.1.0; Windows 15.0.0; extension 19.0.0. Older release notes below are historical.
+Liquid-glass JEE study planner, NTA/focus timer, on-device app blocker, 2D PDF timetable importer, and cross-device cloud sync across Android, Desktop, Web, and Browser Extension.
 
-Latest Android patch: [README-UI15.0.1.md](README-UI15.0.1.md).
+## Key Features
+- **Apple-style Animated Intro & Mini Tutorial**: Writes *hello* → *नमस्ते* (using `SF-Hello` vector strokes) → *Made by Dhyan* with an interactive 4-step app tutorial (and *Skip tutorial* / *Replay welcome transition* in Settings).
+- **Super Battery Saver**: Stops background polling, sync, and Accessibility inspection when closed (0% background drain) while preserving timer progress in Cloud Firestore + `AlarmManager` across multi-hour gaps.
+- **2D Coordinate PDF Timetable Importer**: Matches target batch rows (`FR05`) directly to upper time headers and Day/Date columns while skipping gone dates.
+- **On-Device App, Shorts & Reels Blocking**: Blocks selected apps, YouTube Shorts, and Instagram Reels with an Android *"Restricted setting"* setup guide. All usage/blocking checks stay on-device.
+- **Cross-Device & Multi-Phone Sync**: Sign in with Google or pair two Android phones / PC / browser using scannable QR codes (`ZXing`), plus a **Global Community Leaderboard**.
+- **In-App GitHub Updater**: Displays an update badge beside *ReAura* when a newer GitHub release `.apk` is published.
 
-Current UI release: see [README-UI15.md](README-UI15.md) for changes, installation and validation limits.
+## Repository Layout
+- `android/` — Native Android app (`com.dhyan.regain.v4`), builds via `build-android.py`
+- `shared/` — Shared Web/Desktop UI, 2D PDF importer, syllabus catalog, question bank, and intro animation
+- `extension/` — Chrome/Edge MV3 companion extension
+- `desktop/` & `windows-compact/` — Desktop / Windows companion
+- `backend/` — Gemini / Cloud AI helpers
+- `firebase/` — Cloud Firestore security rules (`firestore.rules`)
+- `tests/` — Automated Node & native test suites (`npm test`)
+- `docs/` — Historical UI notes (`docs/history/`) and sample timetable PDFs (`docs/samples/`)
+- `scripts/` — Release packaging scripts (`scripts/release/`)
 
-# Dhyan 12 — your next good hour
+## Build & Test
+```bash
+npm run build
+npm test
+```
 
-Native Android 12.0.0, native Windows 12.0.0 and browser extension 16.0.0.
-
-This update follows the supplied navy/violet liquid-glass reference: circular goal progress, original character art, thinner typography, beveled controls, a focus dial and a floating five-tab phone dock. It also fixes widget distraction credit, stale timer controls and concurrent settings edits. Existing blocking allowances, study schedules, account controls, medals and timer synchronization remain.
-
-Start with `docs/SETUP-12.md`. `docs/CHANGES-12.md` lists this pass; `docs/VALIDATION-12.md` records 295 passing automated checks and the remaining hardware/live-service limits.
-
-Current entry points: `android/`, `windows-compact/Regain.csproj` and `extension/home.html`. Android uses native Views, Canvas and AGSL where supported. Windows uses WPF with Win32 tracking and the complete .NET desktop runtime. Neither native app embeds a browser. Older web/desktop sources remain historical only.
-
-Build the extension with `npm ci && npm run build`. On Windows, `windows-compact/build.ps1` produces `Dhyan.exe` and its runtime. Android and Linux cross-build commands are in the validation notes. Private signing material is excluded from public archives.
-
-Package ID, signing identity, pairing protocol and storage paths remain compatible with existing installations. Native hardware and production Firebase/Gemini validation remain outstanding.
-
-# ReAura
+## Author
+- **Dhyan Patel** — [GitHub](https://github.com/Dhyan2404/ReAura) · [Instagram (`@dhyan._patel_`)](https://instagram.com/dhyan._patel_)

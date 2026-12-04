@@ -10,7 +10,7 @@ public class MainActivity extends Activity {
  private JSONObject activePaper=null,lastTestAttempt=null;private TextView allUsageTotal;private long usageRevision=-1;private final Map<String,TextView> usageLabels=new HashMap<>();private TextView timerText,activityText,syncText,timerCaption,updateBadge;private String updateTag="",updateUrl="",updateNotes="";private boolean updateChecked=false;private Button toggle,finish;private GoalHero hero;private JSONObject shownTimer;private AlertDialog dialog;private final Handler h=new Handler(Looper.getMainLooper());private final ExecutorService io=Executors.newSingleThreadExecutor();private long lastHero=0;private String uiSignature="";private long signatureRevision=-1;private String signatureScope="",cachedSignature="";private boolean returningToApp=false;private android.media.MediaPlayer sound;private final AmbientSound ambience=new AmbientSound();
  int INK=NativeUI.INK,MUTED=NativeUI.MUTED,GREEN=NativeUI.VIOLET,BG=NativeUI.GROUND;private LinearLayout sharedUsageList;private String usageKeys="";private long renderGeneration=0;private TextView checklistSummary;private ProgressBar checklistProgress;private String renderedPage="";private final Map<String,Integer> pageScroll=new HashMap<>();
  int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}interface Work{void run()throws Exception;}void act(Work w){try{w.run();}catch(Exception e){toast(e.getMessage());}}void toast(String text){Toast.makeText(this,text==null?"Please try again.":text,Toast.LENGTH_LONG).show();}
- @Override public void onCreate(Bundle b){super.onCreate(b);s=NativeStore.get(this);engine=FocusToolsService.engine(this);cloud=NativeCloud.get(s);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);page=getIntent().getStringExtra("page");if("Tests".equals(page))page="Blocking";if(page==null||!Arrays.asList("Today","Blocking","Planner","Activity","Settings").contains(page))page="Today";render();engine.publish();FocusToolsService.ensure(this);if(!handleIncomingPdfIntent(getIntent())&&!s.prefs.getBoolean("onboardingSeen",false)&&!cloud.isGoogleSignedIn())h.post(this::googleLoginDialog);else if(!s.prefs.getBoolean("permPromptSeen",false)&&(!blockingEnabled()||!UsageReader.allowed(this)||!Settings.canDrawOverlays(this)||(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)))h.post(this::startupPermissionsDialog);checkAppUpdate();}
+ @Override public void onCreate(Bundle b){super.onCreate(b);s=NativeStore.get(this);engine=FocusToolsService.engine(this);cloud=NativeCloud.get(s);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);page=getIntent().getStringExtra("page");if("Tests".equals(page))page="Blocking";if(page==null||!Arrays.asList("Today","Blocking","Planner","Activity","Settings").contains(page))page="Today";render();engine.publish();FocusToolsService.ensure(this);Runnable afterIntro=()->{if(!handleIncomingPdfIntent(getIntent())&&!s.prefs.getBoolean("onboardingSeen",false)&&!cloud.isGoogleSignedIn())h.post(this::googleLoginDialog);else if(!s.prefs.getBoolean("permPromptSeen",false)&&(!blockingEnabled()||!UsageReader.allowed(this)||!Settings.canDrawOverlays(this)||(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)))h.post(this::startupPermissionsDialog);};if(!s.prefs.getBoolean("helloIntroSeen",false)){s.prefs.edit().putBoolean("helloIntroSeen",true).apply();h.post(()->showHelloIntro(afterIntro));}else afterIntro.run();checkAppUpdate();}
  @Override public void onConfigurationChanged(android.content.res.Configuration configuration){super.onConfigurationChanged(configuration);render();}
  @Override public void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);if(handleIncomingPdfIntent(i))return;page=i.getStringExtra("page")==null?"Today":i.getStringExtra("page");render();}
  private boolean handleIncomingPdfIntent(Intent i){
@@ -1211,6 +1211,7 @@ public class MainActivity extends Activity {
   String tr=AppAppearance.transitionStyle(this);
   actionRow(appearance,"Page transition","spring".equals(tr)?"Spring slide":"fade".equals(tr)?"Fade scale":"Instant (off)",()->{String[] opts={"Spring slide","Fade scale","Instant (off)"},vals={"spring","fade","none"};int cur=Arrays.asList(vals).indexOf(tr);if(cur<0)cur=0;builder().setTitle("Page transition").setSingleChoiceItems(opts,cur,(d,n)->{AppAppearance.setTransitionStyle(this,vals[n]);d.dismiss();render();}).show();});
   switcher(appearance,"Animations",getSharedPreferences("appearance",0).getBoolean("animations",true),on->{getSharedPreferences("appearance",0).edit().putBoolean("animations",on).apply();if(!on)nav.finishMotion();render();});switcher(appearance,"Reduce transparency",AppAppearance.reduceTransparency(this),on->{getSharedPreferences("appearance",0).edit().putBoolean("reduceTransparency",on).apply();render();});glassBlurSetting(appearance);switcher(appearance,"Apple-style timer dock",musicDock(),on->{getSharedPreferences("appearance",0).edit().putBoolean("musicDock",on).apply();setCompactDock(false);updateDockTimer(s.timer());});note(appearance,"Active sessions sit above the tabs. Scroll down to keep only the timer and a tabs button.");
+  button(appearance,"Replay welcome transition (Hello · नमस्ते)",()->{page="Today";render();showHelloIntro(null);},false);
   LinearLayout rhythm=card();heading(rhythm,"Study rhythm");JSONObject settings=s.settings();
   actionRow(rhythm,"Schedule clock",AppAppearance.is24h(this)?"24-hour (00:00–23:59)":"12-hour (AM/PM)",()->{AppAppearance.setTimeFormat24h(this,!AppAppearance.is24h(this));render();});
   actionRow(rhythm,"Timetable batch",TimetableImporter.batchCode(this),()->textDialog("Timetable batch code",TimetableImporter.batchCode(this),30,code->{TimetableImporter.setBatchCode(this,code);render();}));
@@ -1230,6 +1231,10 @@ public class MainActivity extends Activity {
   actionRow(backup,"Export backup","Save goals, history and preferences",()->startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"ReAura-"+J.day(SyncClock.now())+".json"),41));
   actionRow(backup,"Import backup","Restore a previous ReAura, Stillpoint or Dhyan export",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE),42));
   note(backup,"Your AI key is encrypted on this phone and excluded from backups. App classification uses app identity, not messages or screenshots.");
+  LinearLayout aboutMe=card();heading(aboutMe,"About Me");
+  note(aboutMe,"Built by Dhyan Patel");
+  actionRow(aboutMe,"Instagram","@dhyan._patel_",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://instagram.com/dhyan._patel_"))));
+  actionRow(aboutMe,"GitHub","github.com/Dhyan2404/ReAura",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/Dhyan2404/ReAura"))));
   TextView about=note(content,"ReAura 3.78 · native Android\nCharacter artwork from your supplied APK.");about.setTextSize(11);about.setGravity(Gravity.CENTER);
  }
  void accountCard(){
@@ -1293,6 +1298,12 @@ public class MainActivity extends Activity {
   return false;
  }
  static int parseIntSafe(String s){try{return Integer.parseInt(s.replaceAll("[^0-9]",""));}catch(Exception e){return 0;}}
+ void showHelloIntro(Runnable after){
+  ViewGroup decor=(ViewGroup)getWindow().getDecorView().findViewById(android.R.id.content);
+  if(decor==null){if(after!=null)after.run();return;}
+  HelloIntroView intro=new HelloIntroView(this,after);
+  decor.addView(intro,new FrameLayout.LayoutParams(-1,-1));
+ }
  void showUpdateDialog(){
   LinearLayout box=column();
   note(box,"A new version of ReAura ("+updateTag+") is available on GitHub.");
