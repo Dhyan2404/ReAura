@@ -3,7 +3,7 @@
 Liquid-glass JEE study planner, live focus timer, on-device app & Shorts blocker, 2D PDF timetable importer, adaptive system themes, and Focus Champion vs Most Distracted Spotlight Leaderboard across Android, Desktop, Web, and Browser Extension.
 
 ## Key Features
-- **Nano Banana Liquid Glass Welcome & 5-Step Interactive Tutorial**: Translucent frosted *hello* → *नमस्ते* (`SF-Hello`) handwriting with active tip gleam, optical blur-to-sharp *Made by Dhyan* reveal, and a live playable 5-step tutorial covering **Time & Focus Timer**, **On-Device Blocking**, **JEE Syllabus & FR05 Timetable**, **System Theme & Liquid Glass**, and **Spotlight Leaderboard** (with *Skip tutorial* & Settings replay).
+- **Apple Setup Intro & Real In-App Spotlight Coachmark Tour**: Minimal obsidian *hello* → *नमस्ते* (`SF-Hello`) strokes → frosted *Made by Dhyan* reveal, fading directly into the live app with spotlight coachmark callouts over **Focus & Time**, **On-Device Blocking**, **JEE Syllabus & FR05 Timetable**, **Spotlight Leaderboard**, and **System Theme & Replay**.
 - **Spotlight Leaderboard (Most Focused vs Most Distracted)**: Highlights the **#1 Most Time Focused** champion and the **Most Distracted** person side-by-side with live Cloud Firestore totals.
 - **System Themes & Liquid Glass Frost**: Instant switching between **System**, **Dark**, **Light**, and **Black & White OLED** themes with adjustable glass blur.
 - **Super Battery Saver**: Stops background polling, sync, and Accessibility inspection when closed (0% background drain) while preserving timer progress in Cloud Firestore + `AlarmManager`.

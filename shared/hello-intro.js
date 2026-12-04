@@ -18,36 +18,38 @@ const HELLO_HI_PATHS = [
   'M7.1930999755859375,660.1329956054688 C101.7603988647461,659.36181640625 215,658 361.5357360839844,658 C509.86846923828125,658 816.0955810546875,657.80419921875 999.2918090820312,658.0155029296875 C1166.410888671875,658.2083129882812 1575.82421875,658.7503051757812 1801.909912109375,658.74609375 C2017.107666015625,658.7421264648438 2205.16455078125,661.0795288085938 2382.82373046875,665.75732421875'
 ];
 
-const TUTORIAL_SLIDES = [
+const COACH_STEPS = [
   {
-    eyebrow: 'TIME & FOCUS TIMER',
-    title: 'Track study time effortlessly',
-    body: 'See live session time in 12h or 24h clock format across Pomodoro, Deep Focus, and Stopwatch. Super Battery Saver keeps 0% drain.',
-    kind: 'focus'
+    eyebrow: '1 / 5 · FOCUS & TIME',
+    body: 'Track live study time in 12h or 24h format using Timer, Stopwatch, or Pomodoro. Super Battery Saver keeps background drain at 0%.',
+    navHash: ['focus', 'today'],
+    findTarget: () => document.querySelector('#main .goal-hero, #main .home-clock, #main .card')
   },
   {
-    eyebrow: 'ON-DEVICE BLOCKING',
-    title: 'Block Shorts, Reels & distractions',
-    body: 'Lock distracting apps, YouTube Shorts, and Instagram Reels when a timer runs. Blocking checks stay 100% private on your phone.',
-    kind: 'privacy'
+    eyebrow: '2 / 5 · ON-DEVICE BLOCKING',
+    body: 'Block distracting apps, YouTube Shorts, and Instagram Reels. Everything runs privately on your device with zero screen data uploaded.',
+    navHash: ['blocks', 'blocking'],
+    findTarget: () => document.querySelector('#main #blocking-form .card, #main .card')
   },
   {
-    eyebrow: 'JEE SYLLABUS & FR05 TIMETABLE',
-    title: 'Your entire JEE syllabus mapped',
-    body: 'Match weekly coaching PDFs directly to your FR05 batch row, tick off 10+ topics per chapter, and queue backlogs straight to To-Dos.',
-    kind: 'syllabus'
+    eyebrow: '3 / 5 · JEE SYLLABUS & FR05 SCHEDULE',
+    body: 'Follow your FR05 weekly timetable and tick off 10+ topics per JEE chapter — backlogs sync automatically into daily To-Dos.',
+    navHash: ['plan', 'planner'],
+    subtab: 'plan:syllabus',
+    findTarget: () => document.querySelector('#main [data-syl]')?.closest('.card') || document.querySelector('#main .card')
   },
   {
-    eyebrow: 'SYSTEM THEME & LIQUID GLASS',
-    title: 'Adapts to your look',
-    body: 'Switch seamlessly between System, Dark, Light, or Black & White OLED contrast paired with adjustable frosted Liquid Glass.',
-    kind: 'theme'
+    eyebrow: '4 / 5 · SPOTLIGHT LEADERBOARD',
+    body: 'A focused showdown showing ONLY the #1 Most Time Focused champion and the Most Distracted person across synced devices.',
+    navHash: ['insights', 'activity'],
+    subtab: 'activity:leaderboard',
+    findTarget: () => document.querySelector('#main article')?.closest('.card') || document.querySelector('#main .card')
   },
   {
-    eyebrow: 'SPOTLIGHT LEADERBOARD',
-    title: 'Most Focused vs Most Distracted',
-    body: 'Our redesigned Leaderboard spotlights ONLY the #1 Most Time Focused champion and the Most Distracted person across synced devices.',
-    kind: 'leaderboard'
+    eyebrow: '5 / 5 · SYSTEM THEME & REPLAY',
+    body: 'Switch between System, Dark, Light, or Black & White contrast paired with Liquid Glass frost — and replay this guide anytime here.',
+    navHash: ['settings', 'settings'],
+    findTarget: () => document.querySelector('#main .theme-pills')?.closest('.card') || document.querySelector('#main #preferences')?.closest('.card') || document.querySelector('#main .card')
   }
 ];
 
@@ -60,102 +62,59 @@ function injectIntroStyles() {
   const st = document.createElement('style');
   st.id = 'reaura-hello-styles';
   st.textContent = `
-    @keyframes reauraBgDrift {
-      0%   { transform: scale(1.04) translate3d(-1.4%, -1.0%, 0); }
-      50%  { transform: scale(1.13) translate3d(1.6%, 1.2%, 0); }
-      100% { transform: scale(1.04) translate3d(-1.4%, -1.0%, 0); }
-    }
     @keyframes reauraSheenSweep {
-      0%   { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
-      20%  { opacity: 0.75; }
-      80%  { opacity: 0.55; }
-      100% { transform: translateX(220%) skewX(-22deg); opacity: 0; }
+      0%   { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
+      25%  { opacity: 0.65; }
+      80%  { opacity: 0.45; }
+      100% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
     }
     @keyframes reauraGlassReveal {
-      0%   { opacity: 0; filter: blur(18px); transform: scale(1.10) translateY(8px); letter-spacing: 0.09em; }
+      0%   { opacity: 0; filter: blur(16px); transform: scale(1.08) translateY(6px); letter-spacing: 0.08em; }
       100% { opacity: 1; filter: blur(0px); transform: scale(1.00) translateY(0px); letter-spacing: -0.025em; }
     }
-    #reaura-hello-intro {
+    #reaura-hello-intro, #reaura-coach-popover {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
     }
-    .reaura-glass-pill-btn {
+    .reaura-minimal-capsule {
       position: relative;
       overflow: hidden;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: linear-gradient(145deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05));
-      backdrop-filter: blur(22px) saturate(160%);
-      -webkit-backdrop-filter: blur(22px) saturate(160%);
-      box-shadow: inset 0 1px 1px rgba(255,255,255,0.45), 0 10px 28px rgba(4, 9, 26, 0.35);
-      color: rgba(246, 250, 255, 0.94);
-      cursor: pointer;
-      transition: transform 220ms cubic-bezier(0.22,1,0.36,1), background 220ms ease, border-color 220ms ease;
+      border-radius: 28px;
+      padding: 30px 36px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(28px) saturate(150%);
+      -webkit-backdrop-filter: blur(28px) saturate(150%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 24px 60px rgba(0, 0, 0, 0.55);
     }
-    .reaura-glass-pill-btn:hover { transform: translateY(-1px) scale(1.02); border-color: rgba(255,255,255,0.48); }
-    .reaura-glass-pill-btn:active { transform: scale(0.96); }
-    .reaura-liquid-capsule {
-      position: relative;
-      overflow: hidden;
-      border-radius: 32px;
-      padding: 32px 36px;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: linear-gradient(150deg, rgba(255,255,255,0.14) 0%, rgba(168,210,255,0.06) 52%, rgba(255,255,255,0.04) 100%);
-      backdrop-filter: blur(36px) saturate(185%);
-      -webkit-backdrop-filter: blur(36px) saturate(185%);
-      box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.52), inset 0 -1px 1px rgba(130,190,255,0.22), 0 30px 72px rgba(3, 8, 24, 0.62);
-    }
-    .reaura-liquid-capsule::after {
+    .reaura-minimal-capsule::after {
       content: '';
       position: absolute;
       inset: 0;
-      width: 48%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.26), transparent);
-      transform: translateX(-140%) skewX(-22deg);
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.20), transparent);
+      transform: translateX(-140%) skewX(-20deg);
       pointer-events: none;
     }
-    .reaura-liquid-capsule.sheen-active::after {
-      animation: reauraSheenSweep 1500ms cubic-bezier(0.22, 1, 0.36, 1) 240ms forwards;
+    .reaura-minimal-capsule.sheen-active::after {
+      animation: reauraSheenSweep 1400ms cubic-bezier(0.22, 1, 0.36, 1) 200ms forwards;
     }
     .reaura-glass-title {
-      font-size: clamp(32px, 5.4vw, 46px);
+      font-size: clamp(32px, 5.2vw, 44px);
       font-weight: 700;
       line-height: 1.15;
-      background: linear-gradient(165deg, rgba(255,255,255,0.96) 0%, rgba(196,228,255,0.68) 54%, rgba(255,255,255,0.94) 100%);
+      background: linear-gradient(170deg, rgba(255,255,255,0.96) 0%, rgba(215,228,248,0.72) 55%, rgba(255,255,255,0.94) 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      text-shadow: 0 4px 28px rgba(138, 198, 255, 0.36);
     }
     .reaura-glass-title.reveal-on {
-      animation: reauraGlassReveal 1050ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .reaura-tut-chip {
-      padding: 8px 13px;
-      border-radius: 14px;
-      font-size: 12.5px;
-      font-weight: 500;
-      border: 1px solid rgba(255,255,255,0.20);
-      background: rgba(255,255,255,0.07);
-      color: rgba(242,247,255,0.88);
-      cursor: pointer;
-      transition: all 240ms cubic-bezier(0.22,1,0.36,1);
-    }
-    .reaura-tut-chip.active {
-      border-color: rgba(168, 220, 255, 0.72);
-      background: linear-gradient(135deg, rgba(145, 206, 255, 0.34), rgba(166, 146, 255, 0.26));
-      box-shadow: inset 0 1px 1px rgba(255,255,255,0.5), 0 6px 18px rgba(80,150,255,0.24);
-      color: #ffffff;
-      transform: translateY(-1px);
-    }
-    .reaura-tut-chip:active { transform: scale(0.95); }
-    .reaura-tut-slide-enter {
-      transition: opacity 320ms cubic-bezier(0.22,1,0.36,1), transform 360ms cubic-bezier(0.22,1,0.36,1);
+      animation: reauraGlassReveal 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
   `;
   document.head.appendChild(st);
 }
 
-/** Plays translucent Liquid Glass "hello" + "नमस्ते" -> "Made by Dhyan" -> Interactive Tutorial -> Home. */
+/** Plays clean obsidian "hello" + "नमस्ते" -> "Made by Dhyan" -> Real In-App Coachmark Spotlight Walkthrough. */
 export function playHelloIntro({ force = false, onDone } = {}) {
   if (typeof document === 'undefined') { onDone?.(); return; }
   if (!force && !shouldShowHelloIntro()) { onDone?.(); return; }
@@ -163,83 +122,76 @@ export function playHelloIntro({ force = false, onDone } = {}) {
 
   injectIntroStyles();
   document.getElementById('reaura-hello-intro')?.remove();
+
   const root = document.createElement('div');
   root.id = 'reaura-hello-intro';
-  root.style.cssText = [
-    'position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;',
-    'background:#070c1b;color:#f4f8ff;',
-    'transition:opacity 650ms cubic-bezier(0.22,1,0.36,1), transform 650ms cubic-bezier(0.22,1,0.36,1);',
-    'padding:24px;'
-  ].join('');
+  root.style.cssText = 'position:fixed;inset:0;z-index:99999;pointer-events:auto;';
 
   const defsSvg = `
     <defs>
       <linearGradient id="sf-glass-fill" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="rgba(255,255,255,0.88)"/>
-        <stop offset="50%" stop-color="rgba(186,226,255,0.54)"/>
-        <stop offset="100%" stop-color="rgba(244,238,255,0.86)"/>
+        <stop offset="0%" stop-color="rgba(255,255,255,0.92)"/>
+        <stop offset="52%" stop-color="rgba(220,235,255,0.68)"/>
+        <stop offset="100%" stop-color="rgba(255,255,255,0.94)"/>
       </linearGradient>
-      <filter id="sf-glass-glow" x="-25%" y="-25%" width="150%" height="150%">
-        <feGaussianBlur stdDeviation="16" result="blur"/>
-        <feMerge>
-          <feMergeNode in="blur"/>
-          <feMergeNode in="SourceGraphic"/>
-        </feMerge>
-      </filter>
     </defs>
   `;
 
   root.innerHTML = `
-    <div style="position:absolute;inset:-4%;z-index:0;pointer-events:none;overflow:hidden;">
-      <img src="media/intro-bg.jpg" alt="" style="width:100%;height:100%;object-fit:cover;animation:reauraBgDrift 18s ease-in-out infinite;opacity:0.96;filter:saturate(1.12);" />
-      <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 42%, rgba(8,14,34,0.14) 0%, rgba(5,9,24,0.68) 78%, rgba(3,6,18,0.86) 100%);"></div>
-    </div>
+    <!-- Clean Apple obsidian splash layer (fades out completely to reveal real app for tutorial) -->
+    <div id="hello-splash" style="position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%, #111829 0%, #060810 68%, #04050a 100%);color:#f6f8fc;padding:24px;transition:opacity 580ms cubic-bezier(0.22,1,0.36,1);">
+      <button type="button" id="hello-skip-top" style="position:fixed;top:22px;right:22px;z-index:5;padding:8px 15px;border-radius:999px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);backdrop-filter:blur(16px);color:rgba(244,247,255,0.88);font-size:13px;font-weight:500;cursor:pointer;">Skip tutorial</button>
 
-    <button type="button" id="hello-skip-top" class="reaura-glass-pill-btn" style="position:fixed;top:22px;right:22px;z-index:5;padding:9px 16px;font-size:13px;font-weight:500;">Skip tutorial</button>
+      <div id="hello-stage-1" style="display:flex;flex-direction:column;align-items:center;gap:22px;transition:opacity 520ms cubic-bezier(0.22,1,0.36,1), transform 520ms cubic-bezier(0.22,1,0.36,1), filter 520ms ease;max-width:460px;width:100%;">
+        <svg viewBox="-150 -60 2600 840" style="width:100%;max-width:350px;height:auto;overflow:visible">
+          ${defsSvg}
+          <g transform="scale(1,-1) translate(0,-728)">
+            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="94" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="url(#sf-glass-fill)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+            ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.96)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+          </g>
+        </svg>
+        <svg id="hello-svg-hi" viewBox="-40 -90 2480 1120" style="width:76%;max-width:268px;height:auto;overflow:visible;opacity:0;transform:scale(0.97);transition:opacity 340ms ease, transform 400ms cubic-bezier(0.22,1,0.36,1)">
+          <g transform="scale(1,-1) translate(0,-938)">
+            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="92" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="url(#sf-glass-fill)" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+            ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" d="${d}" fill="none" stroke="rgba(255,255,255,0.96)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+          </g>
+        </svg>
+      </div>
 
-    <div id="hello-stage-1" style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:22px;transition:opacity 580ms cubic-bezier(0.22,1,0.36,1), transform 580ms cubic-bezier(0.22,1,0.36,1), filter 580ms ease;max-width:480px;width:100%;">
-      <svg viewBox="-150 -60 2600 840" style="width:100%;max-width:360px;height:auto;overflow:visible">
-        ${defsSvg}
-        <g transform="scale(1,-1) translate(0,-728)">
-          ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" data-group="en" d="${d}" fill="none" stroke="rgba(130,196,255,0.22)" stroke-width="110" stroke-linecap="round" stroke-linejoin="round" filter="url(#sf-glass-glow)"/>`).join('')}
-          ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" data-group="en" d="${d}" fill="none" stroke="url(#sf-glass-fill)" stroke-width="62" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
-          ${HELLO_EN_PATHS.map(d => `<path class="sf-hello-stroke" data-group="en" d="${d}" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
-        </g>
-      </svg>
-      <svg id="hello-svg-hi" viewBox="-40 -90 2480 1120" style="width:78%;max-width:276px;height:auto;overflow:visible;opacity:0;transform:scale(0.97);transition:opacity 360ms ease, transform 420ms cubic-bezier(0.22,1,0.36,1)">
-        <g transform="scale(1,-1) translate(0,-938)">
-          ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" data-group="hi" d="${d}" fill="none" stroke="rgba(164,174,255,0.22)" stroke-width="106" stroke-linecap="round" stroke-linejoin="round" filter="url(#sf-glass-glow)"/>`).join('')}
-          ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" data-group="hi" d="${d}" fill="none" stroke="url(#sf-glass-fill)" stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
-          ${HELLO_HI_PATHS.map(d => `<path class="sf-hello-hi-stroke" data-group="hi" d="${d}" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
-        </g>
-      </svg>
-    </div>
-
-    <div id="hello-stage-2" style="position:absolute;inset:0;z-index:2;display:grid;place-items:center;opacity:0;transform:scale(0.95);pointer-events:none;transition:opacity 650ms cubic-bezier(0.22,1,0.36,1), transform 650ms cubic-bezier(0.22,1,0.36,1), filter 650ms ease;padding:24px;">
-      <div id="made-by-capsule" class="reaura-liquid-capsule" style="text-align:center;max-width:440px;width:100%;">
-        <div style="font-size:11px;letter-spacing:0.34em;text-transform:uppercase;color:rgba(210,228,255,0.72);margin-bottom:14px">REAURA · V4.1</div>
-        <div id="made-by-title" class="reaura-glass-title">Made by Dhyan</div>
-        <div style="margin-top:12px;font-size:14px;color:rgba(222,235,255,0.78);letter-spacing:0.01em">Your next good hour</div>
+      <div id="hello-stage-2" style="position:absolute;inset:0;display:grid;place-items:center;opacity:0;transform:scale(0.96);pointer-events:none;transition:opacity 600ms cubic-bezier(0.22,1,0.36,1), transform 600ms cubic-bezier(0.22,1,0.36,1);padding:24px;">
+        <div id="made-by-capsule" class="reaura-minimal-capsule" style="text-align:center;max-width:420px;width:100%;">
+          <div style="font-size:11px;letter-spacing:0.32em;text-transform:uppercase;color:rgba(218,228,246,0.68);margin-bottom:12px">REAURA</div>
+          <div id="made-by-title" class="reaura-glass-title">Made by Dhyan</div>
+          <div style="margin-top:10px;font-size:13.5px;color:rgba(218,228,246,0.74)">Your next good hour</div>
+        </div>
       </div>
     </div>
 
-    <div id="hello-stage-3" style="position:absolute;inset:0;z-index:3;display:grid;place-items:center;opacity:0;transform:translateY(20px) scale(0.96);pointer-events:none;transition:opacity 580ms cubic-bezier(0.22,1,0.36,1), transform 580ms cubic-bezier(0.22,1,0.36,1);padding:20px;">
-      <div id="tut-glass-shell" class="reaura-liquid-capsule sheen-active" style="max-width:472px;width:100%;padding:26px;transition:background 320ms ease, border-color 320ms ease, color 320ms ease;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <div id="tut-eyebrow" style="font-size:11px;letter-spacing:0.14em;font-weight:600;color:rgba(164,218,255,0.92)"></div>
-          <div id="tut-dots" style="display:flex;gap:5px;align-items:center"></div>
+    <!-- Real In-App Spotlight Coachmark Layer (dims real app, cuts out real card + points arrow) -->
+    <div id="reaura-coach-layer" style="position:fixed;inset:0;opacity:0;pointer-events:none;transition:opacity 360ms ease;">
+      <svg style="position:fixed;inset:0;width:100%;height:100%;pointer-events:auto;">
+        <defs>
+          <mask id="reaura-coach-mask">
+            <rect width="100%" height="100%" fill="#ffffff"/>
+            <rect id="coach-cutout" x="0" y="0" width="0" height="0" rx="20" fill="#000000" style="transition:all 320ms cubic-bezier(0.22,1,0.36,1)"/>
+          </mask>
+        </defs>
+        <rect width="100%" height="100%" fill="rgba(4, 7, 14, 0.72)" mask="url(#reaura-coach-mask)"/>
+      </svg>
+      <div id="coach-ring" style="position:fixed;pointer-events:none;border-radius:20px;border:1.5px solid rgba(255,255,255,0.46);box-shadow:0 0 0 4px rgba(160,205,255,0.14);transition:all 320ms cubic-bezier(0.22,1,0.36,1);"></div>
+
+      <div id="reaura-coach-popover" style="position:fixed;width:min(350px, calc(100vw - 28px));background:#151924;border:1px solid rgba(255,255,255,0.13);border-radius:18px;padding:18px 18px 16px;color:#eef2fb;box-shadow:0 24px 54px rgba(0,0,0,0.58);pointer-events:auto;transition:top 320ms cubic-bezier(0.22,1,0.36,1), left 320ms cubic-bezier(0.22,1,0.36,1), opacity 220ms ease;">
+        <div id="coach-arrow" style="position:absolute;width:14px;height:14px;background:#151924;transform:rotate(45deg);border-left:1px solid rgba(255,255,255,0.13);border-top:1px solid rgba(255,255,255,0.13);"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span id="coach-eyebrow" style="font-size:10.5px;letter-spacing:0.12em;font-weight:600;color:rgba(170,206,255,0.86)"></span>
+          <button type="button" id="coach-skip" style="background:none;border:none;color:rgba(210,220,242,0.62);font-size:12px;cursor:pointer;padding:2px 4px">Skip</button>
         </div>
-        <div id="tut-slide-body" class="reaura-tut-slide-enter">
-          <h2 id="tut-title" style="margin:4px 0 8px;font-size:22px;color:rgba(255,255,255,0.96)"></h2>
-          <p id="tut-body" style="margin:0 0 14px;font-size:14px;line-height:1.58;color:rgba(222,234,255,0.82)"></p>
-          <div id="tut-interactive" style="padding:14px;border-radius:18px;border:1px solid rgba(255,255,255,0.18);background:rgba(10,16,36,0.42);backdrop-filter:blur(14px);margin-bottom:18px;"></div>
-        </div>
-        <div style="display:flex;gap:10px;justify-content:space-between;align-items:center">
-          <button type="button" id="tut-skip" style="background:none;border:none;color:rgba(205,220,248,0.72);font-size:13px;cursor:pointer;padding:8px 4px">Skip tutorial</button>
-          <div style="display:flex;gap:8px">
-            <button type="button" id="tut-prev" class="reaura-glass-pill-btn" style="padding:10px 16px;font-size:13.5px;font-weight:500;">Back</button>
-            <button type="button" id="tut-next" class="reaura-glass-pill-btn" style="padding:10px 20px;font-size:13.5px;font-weight:600;background:linear-gradient(135deg, rgba(145,208,255,0.48), rgba(164,142,255,0.42));border-color:rgba(255,255,255,0.52);">Next</button>
-          </div>
+        <div id="coach-body" style="font-size:13.5px;line-height:1.52;color:rgba(240,244,252,0.92);margin-bottom:16px"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div id="coach-dots" style="display:flex;gap:5px;align-items:center"></div>
+          <button type="button" id="coach-next" aria-label="Next tutorial step" style="width:36px;height:36px;border-radius:11px;border:none;background:#ffffff;color:#141824;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.28);font-weight:700;font-size:16px">→</button>
         </div>
       </div>
     </div>
@@ -248,20 +200,28 @@ export function playHelloIntro({ force = false, onDone } = {}) {
   document.body.appendChild(root);
 
   let closed = false;
+  let stepIdx = 0;
   const timers = [];
+
+  const navigateHome = () => {
+    const usesFocus = !!document.querySelector('a[href="#focus"]');
+    location.hash = usesFocus ? '#focus' : '#today';
+  };
+
   const finish = () => {
     if (closed) return;
     closed = true;
     timers.forEach(clearTimeout);
+    window.removeEventListener('resize', positionCoachmark);
+    if (root.querySelector('#reaura-coach-layer')?.style.opacity === '1') navigateHome();
+    root.style.transition = 'opacity 400ms ease';
     root.style.opacity = '0';
-    root.style.transform = 'scale(1.05)';
-    setTimeout(() => { root.remove(); onDone?.(); }, 620);
+    setTimeout(() => { root.remove(); onDone?.(); }, 410);
   };
 
   root.querySelector('#hello-skip-top').addEventListener('click', finish);
-  root.querySelector('#tut-skip').addEventListener('click', finish);
+  root.querySelector('#coach-skip').addEventListener('click', finish);
 
-  // Sync layered strokes cleanly across glow + frosted body + specular rim
   const animateLayeredPaths = (selector, strokeCount, totalMs, delayOffset = 0) => {
     const all = [...root.querySelectorAll(selector)];
     const primary = all.slice(0, strokeCount);
@@ -270,7 +230,7 @@ export function playHelloIntro({ force = false, onDone } = {}) {
     let elapsed = delayOffset;
     const timings = primary.map((p, i) => {
       const L = lens[i];
-      const dur = Math.max(160, Math.round((L / sum) * totalMs));
+      const dur = Math.max(150, Math.round((L / sum) * totalMs));
       const t = { L, dur, start: elapsed };
       elapsed += Math.round(dur * 0.82);
       return t;
@@ -284,205 +244,125 @@ export function playHelloIntro({ force = false, onDone } = {}) {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       all.forEach(p => { p.style.strokeDashoffset = '0'; });
     }));
-    return elapsed + 180;
+    return elapsed + 160;
   };
 
-  // Interactive tutorial sandbox state
-  const demo = {
-    preset: '25m Focus',
-    clock24: false,
-    batterySaver: true,
-    shields: { shorts: true, reels: true, apps: true },
-    subject: 'Physics',
-    topicsDone: { Electrostatics: true, 'Rotational Motion': true, 'Wave Optics': false },
-    theme: 'System',
-    focusHours: 14
-  };
+  function positionCoachmark() {
+    if (closed) return;
+    const step = COACH_STEPS[stepIdx];
+    const target = step?.findTarget();
+    const cut = root.querySelector('#coach-cutout');
+    const ring = root.querySelector('#coach-ring');
+    const pop = root.querySelector('#reaura-coach-popover');
+    const arrow = root.querySelector('#coach-arrow');
+    if (!cut || !ring || !pop || !arrow) return;
 
-  const applyTutThemePreview = (themeName) => {
-    const shell = root.querySelector('#tut-glass-shell');
-    if (!shell) return;
-    if (themeName === 'Light') {
-      shell.style.background = 'linear-gradient(150deg, rgba(242,248,255,0.88), rgba(214,232,255,0.78))';
-      shell.style.borderColor = 'rgba(255,255,255,0.85)';
-      shell.style.color = '#0d1b36';
-    } else if (themeName === 'Black & White') {
-      shell.style.background = 'linear-gradient(150deg, rgba(16,16,16,0.92), rgba(6,6,6,0.94))';
-      shell.style.borderColor = 'rgba(255,255,255,0.52)';
-      shell.style.color = '#ffffff';
-    } else {
-      shell.style.background = '';
-      shell.style.borderColor = '';
-      shell.style.color = '';
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let r = target ? target.getBoundingClientRect() : new DOMRect(vw / 2 - 150, vh / 3, 300, 140);
+    if (r.height > vh * 0.56) {
+      r = new DOMRect(r.left, Math.max(16, r.top), r.width, vh * 0.42);
     }
-  };
+    const pad = 6;
+    const cx = Math.max(8, r.left - pad);
+    const cy = Math.max(8, r.top - pad);
+    const cw = Math.min(vw - 16, r.width + pad * 2);
+    const ch = Math.max(48, Math.min(vh - 16, r.height + pad * 2));
 
-  const renderInteractiveBox = (kind) => {
-    const box = root.querySelector('#tut-interactive');
-    if (!box) return;
-    if (kind === 'focus') {
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: !demo.clock24 });
-      const timerTxt = demo.preset === '25m Focus' ? '25:00' : demo.preset === '50m Deep' ? '50:00' : '01:14:22';
-      box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;opacity:0.75">LIVE TIME &amp; TIMER PREVIEW</span>
-          <button type="button" id="demo-clock-btn" class="reaura-tut-chip" style="padding:4px 10px;font-size:11px">${timeStr} · ${demo.clock24 ? '24h' : '12h'}</button>
-        </div>
-        <div style="font-size:28px;font-weight:800;letter-spacing:-0.02em;margin-bottom:8px;font-variant-numeric:tabular-nums">${timerTxt}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-          ${['25m Focus', '50m Deep', 'Stopwatch'].map(m => `<button type="button" class="reaura-tut-chip ${demo.preset === m ? 'active' : ''}" data-preset="${m}">${m}</button>`).join('')}
-        </div>
-        <button type="button" id="demo-batt-btn" class="reaura-tut-chip ${demo.batterySaver ? 'active' : ''}" style="width:100%;display:flex;justify-content:space-between;align-items:center;">
-          <span>Super Battery Saver: <strong>${demo.batterySaver ? 'ON' : 'OFF'}</strong></span>
-          <span style="font-size:11.5px;opacity:0.86">${demo.batterySaver ? '0% drain · cloud resume' : 'Live tick'}</span>
-        </button>
-      `;
-      box.querySelector('#demo-clock-btn').addEventListener('click', () => { demo.clock24 = !demo.clock24; renderInteractiveBox('focus'); });
-      box.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => { demo.preset = btn.dataset.preset; renderInteractiveBox('focus'); }));
-      box.querySelector('#demo-batt-btn').addEventListener('click', () => { demo.batterySaver = !demo.batterySaver; renderInteractiveBox('focus'); });
-    } else if (kind === 'privacy') {
-      const count = Object.values(demo.shields).filter(Boolean).length;
-      box.innerHTML = `
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;opacity:0.75;margin-bottom:8px">ON-DEVICE APP &amp; SHORTS BLOCKING</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-          ${[['shorts', 'YouTube Shorts'], ['reels', 'Instagram Reels'], ['apps', 'Distracting Apps']].map(([k, lbl]) =>
-            `<button type="button" class="reaura-tut-chip ${demo.shields[k] ? 'active' : ''}" data-shield="${k}">${demo.shields[k] ? '✓ ' : ''}${lbl}</button>`
-          ).join('')}
-        </div>
-        <div style="padding:9px 11px;border-radius:12px;background:rgba(46,216,148,0.14);border:1px solid rgba(92,236,180,0.34);font-size:12px">
-          ${count}/3 active shields · Private guardrails (no screen content uploaded)
-        </div>
-      `;
-      box.querySelectorAll('[data-shield]').forEach(btn => btn.addEventListener('click', () => {
-        const k = btn.dataset.shield;
-        demo.shields[k] = !demo.shields[k];
-        renderInteractiveBox('privacy');
-      }));
-    } else if (kind === 'syllabus') {
-      const slots = { Physics: '4:15 PM · FR05 · Kinematics & Waves', Chemistry: '6:00 PM · FR05 · Organic Mechanisms', Maths: '7:45 PM · FR05 · Definite Integrals' };
-      const doneCount = Object.values(demo.topicsDone).filter(Boolean).length;
-      const pct = Math.round((doneCount / 3) * 100);
-      box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;opacity:0.75">JEE SYLLABUS &amp; FR05 SLOT</span>
-          <span style="font-size:11.5px;font-weight:700">${pct}% done</span>
-        </div>
-        <div style="display:flex;gap:6px;margin-bottom:8px">
-          ${Object.keys(slots).map(sub => `<button type="button" class="reaura-tut-chip ${demo.subject === sub ? 'active' : ''}" data-sub="${sub}">${sub}</button>`).join('')}
-        </div>
-        <div style="font-size:12px;opacity:0.9;margin-bottom:8px">${slots[demo.subject]}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px">
-          ${Object.keys(demo.topicsDone).map(t => `<button type="button" class="reaura-tut-chip ${demo.topicsDone[t] ? 'active' : ''}" data-topic="${t}">${demo.topicsDone[t] ? '☑ ' : '☐ '}${t}</button>`).join('')}
-        </div>
-      `;
-      box.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => { demo.subject = b.dataset.sub; renderInteractiveBox('syllabus'); }));
-      box.querySelectorAll('[data-topic]').forEach(b => b.addEventListener('click', () => {
-        const t = b.dataset.topic;
-        demo.topicsDone[t] = !demo.topicsDone[t];
-        renderInteractiveBox('syllabus');
-      }));
-    } else if (kind === 'theme') {
-      box.innerHTML = `
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;opacity:0.75;margin-bottom:8px">PREVIEW SYSTEM THEME LIVE</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-          ${['System', 'Dark', 'Light', 'Black & White'].map(th => `<button type="button" class="reaura-tut-chip ${demo.theme === th ? 'active' : ''}" data-theme-pick="${th}">${th}</button>`).join('')}
-        </div>
-        <div style="font-size:12px;opacity:0.86">Selected: <strong>${demo.theme}</strong> · Auto-syncs across Android, Desktop &amp; Extension with Liquid Glass frost.</div>
-      `;
-      box.querySelectorAll('[data-theme-pick]').forEach(b => b.addEventListener('click', () => {
-        demo.theme = b.dataset.themePick;
-        applyTutThemePreview(demo.theme);
-        renderInteractiveBox('theme');
-      }));
+    cut.setAttribute('x', cx.toFixed(1));
+    cut.setAttribute('y', cy.toFixed(1));
+    cut.setAttribute('width', cw.toFixed(1));
+    cut.setAttribute('height', ch.toFixed(1));
+
+    ring.style.left = `${cx}px`;
+    ring.style.top = `${cy}px`;
+    ring.style.width = `${cw}px`;
+    ring.style.height = `${ch}px`;
+
+    const popRect = pop.getBoundingClientRect();
+    const popW = popRect.width || Math.min(350, vw - 28);
+    const popH = popRect.height || 170;
+    const placeBelow = (cy + ch / 2) < (vh * 0.5);
+    const popTop = placeBelow
+      ? Math.min(vh - popH - 16, cy + ch + 16)
+      : Math.max(16, cy - popH - 16);
+    const popLeft = Math.max(14, Math.min(vw - popW - 14, cx + cw / 2 - popW / 2));
+
+    pop.style.top = `${Math.round(popTop)}px`;
+    pop.style.left = `${Math.round(popLeft)}px`;
+
+    const arrowX = Math.max(22, Math.min(popW - 36, (cx + cw / 2) - popLeft - 7));
+    arrow.style.left = `${Math.round(arrowX)}px`;
+    if (placeBelow) {
+      arrow.style.top = '-7px';
+      arrow.style.bottom = '';
+      arrow.style.transform = 'rotate(45deg)';
     } else {
-      box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;opacity:0.75">ONLY 2 SPOTLIGHT HEROES</span>
-          <button type="button" id="demo-boost-focus" class="reaura-tut-chip active" style="padding:4px 10px;font-size:11px">+2h Focus</button>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <div style="padding:10px;border-radius:14px;border:1px solid rgba(92,236,180,0.45);background:rgba(38,208,144,0.16)">
-            <div style="font-size:10px;opacity:0.85;letter-spacing:0.08em">MOST FOCUSED</div>
-            <div style="font-weight:700;font-size:13px;margin:2px 0">${demo.focusHours >= 18 ? 'You' : 'Aarav'}</div>
-            <div style="font-size:16px;font-weight:800">${Math.max(18, demo.focusHours)}h 40m</div>
-          </div>
-          <div style="padding:10px;border-radius:14px;border:1px solid rgba(255,126,142,0.45);background:rgba(255,102,118,0.16)">
-            <div style="font-size:10px;opacity:0.85;letter-spacing:0.08em">MOST DISTRACTED</div>
-            <div style="font-weight:700;font-size:13px;margin:2px 0">Rohan</div>
-            <div style="font-size:16px;font-weight:800">3h 25m</div>
-          </div>
-        </div>
-      `;
-      box.querySelector('#demo-boost-focus').addEventListener('click', () => {
-        demo.focusHours += 2;
-        renderInteractiveBox('leaderboard');
-      });
+      arrow.style.bottom = '-7px';
+      arrow.style.top = '';
+      arrow.style.transform = 'rotate(225deg)';
     }
-  };
+  }
 
-  let slideIdx = 0;
-  const renderSlide = (dir = 0) => {
-    const s = TUTORIAL_SLIDES[slideIdx];
-    const bodyEl = root.querySelector('#tut-slide-body');
-    const apply = () => {
-      root.querySelector('#tut-eyebrow').textContent = `${slideIdx + 1} / ${TUTORIAL_SLIDES.length} · ${s.eyebrow}`;
-      root.querySelector('#tut-title').textContent = s.title;
-      root.querySelector('#tut-body').textContent = s.body;
-      renderInteractiveBox(s.kind);
-      root.querySelector('#tut-dots').innerHTML = TUTORIAL_SLIDES.map((_, i) =>
-        `<span style="height:6px;width:${i === slideIdx ? '24px' : '6px'};border-radius:999px;background:#fff;opacity:${i === slideIdx ? '0.94' : '0.26'};transition:all 280ms cubic-bezier(0.22,1,0.36,1)"></span>`
-      ).join('');
-      root.querySelector('#tut-prev').style.visibility = slideIdx === 0 ? 'hidden' : 'visible';
-      root.querySelector('#tut-next').textContent = slideIdx === TUTORIAL_SLIDES.length - 1 ? 'Start Using ReAura' : 'Next';
-    };
-    if (dir !== 0 && bodyEl) {
-      bodyEl.style.opacity = '0';
-      bodyEl.style.transform = `translateX(${dir > 0 ? '-18px' : '18px'})`;
+  function showCoachStep(idx) {
+    if (closed) return;
+    stepIdx = idx;
+    const step = COACH_STEPS[idx];
+    const usesFocus = !!document.querySelector('a[href="#focus"]');
+    const targetHash = '#' + (usesFocus ? step.navHash[0] : step.navHash[1]);
+    if (location.hash !== targetHash) location.hash = targetHash;
+
+    timers.push(setTimeout(() => {
+      if (closed) return;
+      if (step.subtab) {
+        const subBtn = document.querySelector(`[data-subtab="${step.subtab}"]`);
+        if (subBtn && !subBtn.classList.contains('selected')) subBtn.click();
+      }
       timers.push(setTimeout(() => {
-        apply();
-        bodyEl.style.transition = 'none';
-        bodyEl.style.transform = `translateX(${dir > 0 ? '20px' : '-20px'})`;
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          bodyEl.style.transition = 'opacity 320ms cubic-bezier(0.22,1,0.36,1), transform 360ms cubic-bezier(0.22,1,0.36,1)';
-          bodyEl.style.opacity = '1';
-          bodyEl.style.transform = 'translateX(0)';
-        }));
-      }, 150));
-    } else {
-      apply();
-    }
-  };
-  root.querySelector('#tut-prev').addEventListener('click', () => { if (slideIdx > 0) { slideIdx--; renderSlide(-1); } });
-  root.querySelector('#tut-next').addEventListener('click', () => {
-    if (slideIdx + 1 < TUTORIAL_SLIDES.length) { slideIdx++; renderSlide(1); }
+        if (closed) return;
+        const target = step.findTarget();
+        target?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+        root.querySelector('#coach-eyebrow').textContent = step.eyebrow;
+        root.querySelector('#coach-body').textContent = step.body;
+        root.querySelector('#coach-dots').innerHTML = COACH_STEPS.map((_, i) =>
+          `<span style="height:6px;width:${i === idx ? '20px' : '6px'};border-radius:999px;background:#ffffff;opacity:${i === idx ? '0.95' : '0.28'};transition:all 260ms cubic-bezier(0.22,1,0.36,1)"></span>`
+        ).join('');
+        root.querySelector('#coach-next').textContent = idx === COACH_STEPS.length - 1 ? '✓' : '→';
+        requestAnimationFrame(positionCoachmark);
+      }, 75));
+    }, 85));
+  }
+
+  root.querySelector('#coach-next').addEventListener('click', () => {
+    if (stepIdx + 1 < COACH_STEPS.length) showCoachStep(stepIdx + 1);
     else finish();
   });
 
-  // 1) Translucent Liquid Glass "hello" then "नमस्ते"
-  const enEnd = animateLayeredPaths('.sf-hello-stroke', HELLO_EN_PATHS.length, 1750, 80);
+  // 1) "hello" -> "नमस्ते"
+  const enEnd = animateLayeredPaths('.sf-hello-stroke', HELLO_EN_PATHS.length, 1650, 70);
   timers.push(setTimeout(() => {
     const hi = root.querySelector('#hello-svg-hi');
     if (hi) { hi.style.opacity = '1'; hi.style.transform = 'scale(1)'; }
-    animateLayeredPaths('.sf-hello-hi-stroke', HELLO_HI_PATHS.length, 1500, 40);
-  }, Math.min(1680, enEnd)));
+    animateLayeredPaths('.sf-hello-hi-stroke', HELLO_HI_PATHS.length, 1450, 40);
+  }, Math.min(1600, enEnd)));
 
-  // 2) Optical blur-to-sharp Liquid Glass reveal for "Made by Dhyan" (NO typing/handwriting)
+  // 2) Smooth optical frosted reveal for "Made by Dhyan"
   timers.push(setTimeout(() => {
     const s1 = root.querySelector('#hello-stage-1');
     const s2 = root.querySelector('#hello-stage-2');
-    if (s1) { s1.style.opacity = '0'; s1.style.filter = 'blur(14px)'; s1.style.transform = 'scale(0.92) translateY(-14px)'; }
+    if (s1) { s1.style.opacity = '0'; s1.style.filter = 'blur(12px)'; s1.style.transform = 'scale(0.94) translateY(-10px)'; }
     if (s2) { s2.style.opacity = '1'; s2.style.transform = 'scale(1)'; }
     root.querySelector('#made-by-capsule')?.classList.add('sheen-active');
     root.querySelector('#made-by-title')?.classList.add('reveal-on');
-  }, 3450));
+  }, 3300));
 
-  // 3) Smooth transition to interactive Liquid Glass tutorial (with Skip)
+  // 3) Fade obsidian splash cleanly away into the REAL app + Coachmark Spotlight tour
   timers.push(setTimeout(() => {
-    const s2 = root.querySelector('#hello-stage-2');
-    const s3 = root.querySelector('#hello-stage-3');
-    if (s2) { s2.style.opacity = '0'; s2.style.filter = 'blur(14px)'; s2.style.transform = 'scale(0.94) translateY(-10px)'; }
-    if (s3) { s3.style.opacity = '1'; s3.style.transform = 'translateY(0) scale(1)'; s3.style.pointerEvents = 'auto'; }
-    renderSlide(0);
-  }, 5650));
+    const splash = root.querySelector('#hello-splash');
+    const coach = root.querySelector('#reaura-coach-layer');
+    if (splash) { splash.style.opacity = '0'; splash.style.pointerEvents = 'none'; }
+    if (coach) { coach.style.opacity = '1'; coach.style.pointerEvents = 'auto'; }
+    window.addEventListener('resize', positionCoachmark);
+    showCoachStep(0);
+  }, 5450));
 }

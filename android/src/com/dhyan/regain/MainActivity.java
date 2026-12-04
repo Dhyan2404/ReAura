@@ -175,7 +175,7 @@ public class MainActivity extends Activity {
   TextView day=note(content,new java.text.SimpleDateFormat("EEEE, d MMMM",Locale.getDefault()).format(new Date()));day.setTextSize(13);day.setPadding(0,dp(4),0,dp(10));TextView greeting=text(userName.isEmpty()?"Your next good hour.":"Your next good hour, "+userName+".",25,INK);greeting.setTypeface(NativeUI.font(this,true));greeting.setPadding(0,0,0,dp(16));content.addView(greeting);
   hero=new GoalHero(this);LinearLayout.LayoutParams artLp=new LinearLayout.LayoutParams(-1,-2);artLp.bottomMargin=dp(16);content.addView(hero,artLp);
   hero.setOnClickListener(v->durationDialog("Daily study goal",s.settings().optInt("dailyGoal",120),false,n->{JSONObject j=s.settings();J.set(j,"dailyGoal",n);s.put("settings_profile",j);refreshHero();}));refreshHero();
-  LinearLayout timerCard=card();LinearLayout timerHeading=pair(timerCard);timerHeading.setGravity(Gravity.CENTER_VERTICAL);TextView studio=text("Focus session",20,INK);studio.setTypeface(NativeUI.font(this,true));timerHeading.addView(studio,new LinearLayout.LayoutParams(0,-2,1));Button options=new Button(this);options.setText("⋯");options.setTextSize(24);options.setTextColor(MUTED);options.setMinWidth(0);options.setMinimumWidth(0);options.setPadding(0,0,0,0);options.setStateListAnimator(null);options.setContentDescription("Focus session options");options.setBackground(NativeUI.flatRipple(this,0x00ffffff,12));timerHeading.addView(options,new LinearLayout.LayoutParams(dp(48),dp(44)));options.setOnClickListener(v->focusOptions());JSONObject t=s.timer();shownTimer=t;
+  LinearLayout timerCard=card();timerCard.setTag("coach_timer");LinearLayout timerHeading=pair(timerCard);timerHeading.setGravity(Gravity.CENTER_VERTICAL);TextView studio=text("Focus session",20,INK);studio.setTypeface(NativeUI.font(this,true));timerHeading.addView(studio,new LinearLayout.LayoutParams(0,-2,1));Button options=new Button(this);options.setText("⋯");options.setTextSize(24);options.setTextColor(MUTED);options.setMinWidth(0);options.setMinimumWidth(0);options.setPadding(0,0,0,0);options.setStateListAnimator(null);options.setContentDescription("Focus session options");options.setBackground(NativeUI.flatRipple(this,0x00ffffff,12));timerHeading.addView(options,new LinearLayout.LayoutParams(dp(48),dp(44)));options.setOnClickListener(v->focusOptions());JSONObject t=s.timer();shownTimer=t;
   boolean largeType=getResources().getConfiguration().fontScale>=1.3f;LinearLayout choices=new LinearLayout(this);choices.setOrientation(largeType?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);choices.setPadding(dp(4),dp(4),dp(4),dp(4));choices.setBackground(NativeUI.bg(AppAppearance.well(this),16));
   for(String m:new String[]{"countdown","stopwatch","pomodoro"}){boolean selected=(t==null?mode:t.optString("extensionMode")).equals(m);Button b=new Button(this);b.setAllCaps(false);b.setText(m.equals("countdown")?"Timer":m.equals("stopwatch")?"Stopwatch":"Pomodoro");b.setTextSize(12);b.setPadding(dp(4),dp(10),dp(4),dp(10));b.setMinHeight(dp(48));b.setSingleLine(false);b.setMaxLines(2);b.setMinWidth(0);b.setMinimumWidth(0);b.setTypeface(NativeUI.font(this,selected));b.setTextColor(NativeUI.buttonInk(this,selected?INK:MUTED));b.setSelected(selected);b.setStateListAnimator(null);b.setBackground(selected?NativeUI.selection(this,AppAppearance.surface(this),12):NativeUI.flatRipple(this,0x00ffffff,12));LinearLayout.LayoutParams choiceLp=new LinearLayout.LayoutParams(largeType?-1:0,-2,largeType?0:1);choiceLp.setMargins(dp(2),0,dp(2),0);choices.addView(b,choiceLp);b.setEnabled(t==null);b.setOnClickListener(v->{mode=m;render();});}timerCard.addView(choices);
   timerText=text(J.clock(t==null?("stopwatch".equals(mode)?0:s.settings().optInt("focusMinutes",25)*60000L):TimerMath.value(t,SyncClock.now())),48,INK);timerText.setGravity(Gravity.CENTER);timerText.setTypeface(NativeUI.font(this,true));timerText.setLetterSpacing(-.025f);timerText.setPadding(0,dp(8),0,dp(2));timerText.setMaxLines(1);timerText.setAutoSizeTextTypeUniformWithConfiguration(30,48,1,android.util.TypedValue.COMPLEX_UNIT_SP);timerCard.addView(timerText,new LinearLayout.LayoutParams(-1,-2));
@@ -610,7 +610,7 @@ public class MainActivity extends Activity {
  }
  void blocking(){
   JSONArray blocks=s.all("block");int enabled=0;for(int i=0;i<blocks.length();i++)if(blocks.optJSONObject(i).optBoolean("enabled"))enabled++;
-  LinearLayout intro=card();heading(intro,"Protect your attention");note(intro,enabled+" apps selected for blocking"+(blockingEnabled()?" · permission ready":" · Accessibility permission needed to block apps"));
+  LinearLayout intro=card();intro.setTag("coach_blocking");heading(intro,"Protect your attention");note(intro,enabled+" apps selected for blocking"+(blockingEnabled()?" · permission ready":" · Accessibility permission needed to block apps"));
   note(intro,"Privacy: We don’t keep your data — your data stays on your mobile. No screen content, messages, or passwords are ever read or uploaded.");
   button(intro,"Choose apps",this::chooseApps,true);
   actionRow(intro,"Today’s app usage","See time spent on this device",()->{page="Activity";render();});
@@ -895,7 +895,7 @@ public class MainActivity extends Activity {
    else if("Chemistry".equals(ch.subject)){chemSum+=p[2];chemCnt++;}
    else{mathSum+=p[2];mathCnt++;}
   }
-  LinearLayout sum=card();heading(sum,"Class 11 & 12 JEE Syllabus");
+  LinearLayout sum=card();sum.setTag("coach_syllabus");heading(sum,"Class 11 & 12 JEE Syllabus");
   note(sum,"Class 11: "+c11Done+"/"+c11Tot+" completed · Class 12: "+c12Done+"/"+c12Tot+" completed\n"
    +"Physics: "+(phyCnt==0?0:phySum/phyCnt)+"% · Chemistry: "+(chemCnt==0?0:chemSum/chemCnt)+"% · Maths: "+(mathCnt==0?0:mathSum/mathCnt)+"%\n"
    +"Running now: "+runningCnt+" · Backlog (in To-Do): "+backlogCnt);
@@ -1115,7 +1115,7 @@ public class MainActivity extends Activity {
   if(!UsageReader.allowed(this))button(status,"Enable Usage access",()->startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)),true);updateActivity();
  }
  void leaderboardView(){
-  LinearLayout spotCard=card();heading(spotCard,"Spotlight Leaderboard");
+  LinearLayout spotCard=card();spotCard.setTag("coach_leaderboard");heading(spotCard,"Spotlight Leaderboard");
   TextView spotNote=note(spotCard,"Loading Focus Champion & Most Distracted…");
   LinearLayout spotHost=new LinearLayout(this);spotHost.setOrientation(LinearLayout.VERTICAL);spotCard.addView(spotHost);
   final long gen=renderGeneration;
@@ -1212,7 +1212,7 @@ public class MainActivity extends Activity {
  void appCategories(){loadAppPicker(false,false,Collections.emptySet(),"App categories",null,entry->classify(entry.id,entry.label));}
  void classify(String app,String label){String[] categories={"study","productive","distraction","communication","neutral","unknown"};String[] names={"Study","Productive","Distracting","Communication","Neutral","Unclassified"};String current=engine.category(app,"unknown");int selected=5;for(int i=0;i<categories.length;i++)if(categories[i].equals(current))selected=i;final int[] choice={selected};builder().setTitle(label).setSingleChoiceItems(names,selected,(d,n)->choice[0]=n).setNegativeButton("Cancel",null).setPositiveButton("Save category",(d,n)->act(()->{s.put("classification_"+Integer.toHexString(app.hashCode()),J.o("type","classification","app",app,"category",categories[choice[0]],"reason","Your manual correction","manual",true,"ai",false));render();})).show();}
  void settings(){
-  LinearLayout appearance=card();heading(appearance,"Appearance");appearance.addView(new AppearancePicker(this,this::render));note(appearance,"Light, Dark, Black & White, or System theme.");
+  LinearLayout appearance=card();appearance.setTag("coach_theme");heading(appearance,"Appearance");appearance.addView(new AppearancePicker(this,this::render));note(appearance,"Light, Dark, Black & White, or System theme.");
   String tr=AppAppearance.transitionStyle(this);
   actionRow(appearance,"Page transition","spring".equals(tr)?"Spring slide":"fade".equals(tr)?"Fade scale":"Instant (off)",()->{String[] opts={"Spring slide","Fade scale","Instant (off)"},vals={"spring","fade","none"};int cur=Arrays.asList(vals).indexOf(tr);if(cur<0)cur=0;builder().setTitle("Page transition").setSingleChoiceItems(opts,cur,(d,n)->{AppAppearance.setTransitionStyle(this,vals[n]);d.dismiss();render();}).show();});
   switcher(appearance,"Animations",getSharedPreferences("appearance",0).getBoolean("animations",true),on->{getSharedPreferences("appearance",0).edit().putBoolean("animations",on).apply();if(!on)nav.finishMotion();render();});switcher(appearance,"Reduce transparency",AppAppearance.reduceTransparency(this),on->{getSharedPreferences("appearance",0).edit().putBoolean("reduceTransparency",on).apply();render();});glassBlurSetting(appearance);switcher(appearance,"Apple-style timer dock",musicDock(),on->{getSharedPreferences("appearance",0).edit().putBoolean("musicDock",on).apply();setCompactDock(false);updateDockTimer(s.timer());});note(appearance,"Active sessions sit above the tabs. Scroll down to keep only the timer and a tabs button.");
@@ -1306,7 +1306,24 @@ public class MainActivity extends Activity {
  void showHelloIntro(Runnable after){
   ViewGroup decor=(ViewGroup)getWindow().getDecorView().findViewById(android.R.id.content);
   if(decor==null){if(after!=null)after.run();return;}
-  HelloIntroView intro=new HelloIntroView(this,after);
+  HelloIntroView intro=new HelloIntroView(this,step->{
+   String tag="coach_timer";
+   if(step==0){page="Today";tag="coach_timer";}
+   else if(step==1){page="Blocking";tag="coach_blocking";}
+   else if(step==2){page="Planner";planTab="syllabus";tag="coach_syllabus";}
+   else if(step==3){page="Activity";activityTab="leaderboard";tag="coach_leaderboard";}
+   else if(step==4){page="Settings";tag="coach_theme";}
+   render();
+   View target=content.findViewWithTag(tag);
+   if(target!=null&&scroll!=null){
+    final View fTarget=target;
+    scroll.post(()->scroll.smoothScrollTo(0,Math.max(0,fTarget.getTop()-dp(28))));
+   }
+   return target;
+  },()->{
+   page="Today";render();
+   if(after!=null)after.run();
+  });
   decor.addView(intro,new FrameLayout.LayoutParams(-1,-1));
  }
  void showUpdateDialog(){

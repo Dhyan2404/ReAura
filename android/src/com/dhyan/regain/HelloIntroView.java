@@ -28,77 +28,47 @@ final class HelloIntroView extends FrameLayout {
   "M2077.87,834.42 C1934.24,844.17 1890.86,886.97 1890.86,930.74 C1890.86,965.80 1922.52,989.12 1966.02,987.42 C2065.90,983.78 2165.32,875.12 2216.17,733.63",
   "M7.19,660.13 C101.76,659.36 215,658 361.54,658 C509.87,658 816.10,657.80 999.29,658.02 C1166.41,658.21 1575.82,658.75 1801.91,658.75 C2017.11,658.74 2205.16,661.08 2382.82,665.76"
  };
- private static final String[][] TUTORIAL = {
-  {"TIME & FOCUS TIMER", "Track study time effortlessly", "See live 12h or 24h session time across Pomodoro, Deep Focus, and Stopwatch. With Super Battery Saver ON, drain stays at 0%."},
-  {"ON-DEVICE BLOCKING", "Block Shorts, Reels & distractions", "Block chosen apps, YouTube Shorts, and Instagram Reels when a timer runs. Your data stays in your mobile with zero screen content uploaded."},
-  {"JEE SYLLABUS & FR05 SCHEDULE", "Your entire JEE syllabus mapped", "Import coaching PDFs matched strictly to your FR05 batch row, tick off 10+ topics per chapter, and turn backlogs into daily To-Dos."},
-  {"SYSTEM THEME & LIQUID GLASS", "Adapts to your look", "Switch seamlessly between System, Dark, Light, or Black & White OLED contrast paired with frosted Liquid Glass frost."},
-  {"SPOTLIGHT LEADERBOARD", "Most Focused vs Most Distracted", "Our Spotlight Leaderboard highlights ONLY the #1 Most Time Focused champion and the Most Distracted person across synced users."}
+ interface StepDriver {
+  View showStep(int index);
+ }
+
+ private static final String[][] COACH_STEPS = {
+  {"1 / 5 · FOCUS & TIME", "Track live focus sessions in 12h or 24h mode with Timer, Stopwatch, or Pomodoro. Super Battery Saver keeps background drain at 0%."},
+  {"2 / 5 · ON-DEVICE BLOCKING", "Block distracting apps, YouTube Shorts, and Instagram Reels. All blocking checks stay privately on your phone."},
+  {"3 / 5 · JEE SYLLABUS & FR05", "Follow your FR05 batch timetable and check off 10+ topics per JEE chapter — backlogs sync straight to To-Dos."},
+  {"4 / 5 · SPOTLIGHT LEADERBOARD", "See ONLY the #1 Most Time Focused champion and the Most Distracted person across synced students."},
+  {"5 / 5 · SYSTEM THEME & REPLAY", "Switch System, Dark, Light, or Black & White contrast paired with Liquid Glass frost — and replay this tour anytime here."}
  };
 
  private boolean finished = false;
  private int tutIndex = 0;
  private final Runnable onDone;
  private ValueAnimator animEn, animHi, blurAnim;
- private AnimatorSet bgDrift;
 
- // Interactive tutorial state
- private String demoMode = "25m Focus";
- private boolean demoClock24 = false;
- private boolean demoBatterySaver = true;
- private boolean demoShorts = true, demoReels = true, demoApps = true;
- private int demoSubject = 0;
- private final boolean[] demoTopics = {true, true, false};
- private String demoTheme = "System";
- private int demoFocusHours = 14;
-
- HelloIntroView(Context c, Runnable onDone) {
+ HelloIntroView(Context c, StepDriver driver, Runnable onDone) {
   super(c);
   this.onDone = onDone;
-  setBackgroundColor(0xff060b18);
+  setBackgroundColor(Color.TRANSPARENT);
   setClickable(true);
   setFocusable(true);
 
   PathInterpolator springEase = new PathInterpolator(0.22f, 1f, 0.36f, 1f);
-  int ink = 0xfff5f8ff, muted = 0xc8d8e6ff, cyanAccent = 0xff9ed6ff;
+  int ink = 0xfff5f8ff;
 
-  // 0) Nano Banana Liquid Glass wallpaper + Ken Burns slow ambient drift
-  ImageView bgImg = new ImageView(c);
-  bgImg.setImageResource(R.drawable.intro_bg);
-  bgImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-  bgImg.setScaleX(1.10f);
-  bgImg.setScaleY(1.10f);
-  addView(bgImg, new LayoutParams(-1, -1));
-
-  bgDrift = new AnimatorSet();
-  ObjectAnimator sx = ObjectAnimator.ofFloat(bgImg, View.SCALE_X, 1.07f, 1.16f);
-  ObjectAnimator sy = ObjectAnimator.ofFloat(bgImg, View.SCALE_Y, 1.07f, 1.16f);
-  ObjectAnimator tx = ObjectAnimator.ofFloat(bgImg, View.TRANSLATION_X, -dp(8), dp(8));
-  ObjectAnimator ty = ObjectAnimator.ofFloat(bgImg, View.TRANSLATION_Y, -dp(6), dp(8));
-  for (ObjectAnimator a : new ObjectAnimator[]{sx, sy, tx, ty}) {
-   a.setDuration(14000L);
-   a.setRepeatCount(ValueAnimator.INFINITE);
-   a.setRepeatMode(ValueAnimator.REVERSE);
-   a.setInterpolator(springEase);
-  }
-  bgDrift.playTogether(sx, sy, tx, ty);
-  bgDrift.start();
-
-  View scrim = new View(c);
-  scrim.setBackground(new GradientDrawable(
+  // 1) Clean obsidian splash layer (fades completely to reveal REAL app for in-app Coachmark)
+  FrameLayout splashLayer = new FrameLayout(c);
+  splashLayer.setBackground(new GradientDrawable(
    GradientDrawable.Orientation.TOP_BOTTOM,
-   new int[]{0x42050a18, 0x26060d20, 0x82040814}
+   new int[]{0xff0c1220, 0xff05070e, 0xff030409}
   ));
-  addView(scrim, new LayoutParams(-1, -1));
 
-  // Stage 1: Translucent Liquid Glass "hello" + "नमस्ते"
   LinearLayout stage1 = new LinearLayout(c);
   stage1.setOrientation(LinearLayout.VERTICAL);
   stage1.setGravity(Gravity.CENTER);
   stage1.setPadding(dp(24), dp(24), dp(24), dp(24));
 
-  StrokeView enView = new StrokeView(c, EN_PATHS, -140f, -60f, 2600f, 840f, 728f, 0x3888cbff, 58f);
-  StrokeView hiView = new StrokeView(c, HI_PATHS, -40f, -90f, 2480f, 1120f, 938f, 0x38b39cff, 56f);
+  StrokeView enView = new StrokeView(c, EN_PATHS, -140f, -60f, 2600f, 840f, 728f, 0x2cffffff, 56f);
+  StrokeView hiView = new StrokeView(c, HI_PATHS, -40f, -90f, 2480f, 1120f, 938f, 0x2cffffff, 54f);
   hiView.setAlpha(0f);
   hiView.setScaleX(0.96f);
   hiView.setScaleY(0.96f);
@@ -108,40 +78,38 @@ final class HelloIntroView extends FrameLayout {
   LinearLayout.LayoutParams hiLp = new LinearLayout.LayoutParams(dp(230), dp(108));
   stage1.addView(enView, enLp);
   stage1.addView(hiView, hiLp);
-  addView(stage1, new LayoutParams(-1, -1));
+  splashLayer.addView(stage1, new LayoutParams(-1, -1));
 
-  // Stage 2: Translucent Liquid Glass Optical Reveal for "Made by Dhyan" (no typing animation)
+  // Stage 2: Minimal translucent frosted "Made by Dhyan" reveal (NO typing animation)
   FrameLayout stage2 = new FrameLayout(c);
   stage2.setAlpha(0f);
-  stage2.setScaleX(1.08f);
-  stage2.setScaleY(1.08f);
-  stage2.setPadding(dp(26), dp(24), dp(26), dp(24));
+  stage2.setScaleX(1.06f);
+  stage2.setScaleY(1.06f);
+  stage2.setPadding(dp(28), dp(24), dp(28), dp(24));
 
   FrameLayout capsuleWrap = new FrameLayout(c);
   capsuleWrap.setClipToOutline(true);
   capsuleWrap.setOutlineProvider(new ViewOutlineProvider() {
    @Override public void getOutline(View v, Outline o) {
-    o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(30));
+    o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(28));
    }
   });
-  GradientDrawable capBg = new GradientDrawable(
-   GradientDrawable.Orientation.TL_BR,
-   new int[]{0x32ffffff, 0x16a8d2ff, 0x10ffffff}
-  );
-  capBg.setCornerRadius(dp(30));
-  capBg.setStroke(dp(1), 0x62ffffff);
+  GradientDrawable capBg = new GradientDrawable();
+  capBg.setColor(0x14ffffff);
+  capBg.setCornerRadius(dp(28));
+  capBg.setStroke(dp(1), 0x38ffffff);
   capsuleWrap.setBackground(capBg);
 
   LinearLayout capsule = new LinearLayout(c);
   capsule.setOrientation(LinearLayout.VERTICAL);
   capsule.setGravity(Gravity.CENTER);
-  capsule.setPadding(dp(26), dp(32), dp(26), dp(32));
+  capsule.setPadding(dp(26), dp(30), dp(26), dp(30));
 
   TextView brand = new TextView(c);
-  brand.setText("REAURA · V4.1");
+  brand.setText("REAURA");
   brand.setTextSize(11);
   brand.setLetterSpacing(0.34f);
-  brand.setTextColor(0xb8dbe8ff);
+  brand.setTextColor(0xa6dce6f8);
   brand.setGravity(Gravity.CENTER);
 
   TextView made = new TextView(c);
@@ -149,25 +117,14 @@ final class HelloIntroView extends FrameLayout {
   made.setTextSize(32);
   made.setTypeface(NativeUI.font(c, true));
   made.setLetterSpacing(-0.025f);
-  made.setTextColor(0xecffffff);
-  made.setShadowLayer(dp(12), 0f, dp(2), 0x558cc8ff);
+  made.setTextColor(0xf2ffffff);
   made.setGravity(Gravity.CENTER);
-  made.setPadding(0, dp(12), 0, dp(8));
-  made.post(() -> {
-   int w = Math.max(dp(180), made.getWidth());
-   made.getPaint().setShader(new LinearGradient(
-    0, 0, w, dp(36),
-    new int[]{0xf2ffffff, 0xa8c6e6ff, 0xf2ffffff},
-    new float[]{0f, 0.52f, 1f},
-    Shader.TileMode.CLAMP
-   ));
-   made.invalidate();
-  });
+  made.setPadding(0, dp(10), 0, dp(6));
 
   TextView tag = new TextView(c);
   tag.setText("Your next good hour");
   tag.setTextSize(14);
-  tag.setTextColor(muted);
+  tag.setTextColor(0xb8dce6f8);
   tag.setGravity(Gravity.CENTER);
 
   capsule.addView(brand);
@@ -178,348 +135,222 @@ final class HelloIntroView extends FrameLayout {
   View sheenView = new View(c);
   sheenView.setBackground(new GradientDrawable(
    GradientDrawable.Orientation.LEFT_RIGHT,
-   new int[]{0x00ffffff, 0x38ffffff, 0x00ffffff}
+   new int[]{0x00ffffff, 0x2affffff, 0x00ffffff}
   ));
   sheenView.setRotation(18f);
   sheenView.setAlpha(0f);
   capsuleWrap.addView(sheenView, new LayoutParams(dp(110), dp(260)));
 
   stage2.addView(capsuleWrap, new LayoutParams(-1, -2, Gravity.CENTER));
-  addView(stage2, new LayoutParams(-1, -1));
+  splashLayer.addView(stage2, new LayoutParams(-1, -1));
 
-  // Stage 3: Interactive Liquid Glass App Tutorial with Skip + Live controls
-  FrameLayout stage3Wrap = new FrameLayout(c);
-  stage3Wrap.setAlpha(0f);
-  stage3Wrap.setVisibility(GONE);
-  stage3Wrap.setPadding(dp(20), dp(20), dp(20), dp(20));
-
-  LinearLayout tutCard = new LinearLayout(c);
-  tutCard.setOrientation(LinearLayout.VERTICAL);
-  tutCard.setPadding(dp(22), dp(22), dp(22), dp(20));
-  GradientDrawable cardGlass = new GradientDrawable(
-   GradientDrawable.Orientation.TL_BR,
-   new int[]{0x4a0f1936, 0x3c0b132b, 0x42141b38}
-  );
-  cardGlass.setCornerRadius(dp(28));
-  cardGlass.setStroke(dp(1), 0x58ffffff);
-  tutCard.setBackground(cardGlass);
-
-  LinearLayout topMeta = new LinearLayout(c);
-  topMeta.setGravity(Gravity.CENTER_VERTICAL);
-  TextView tutEye = new TextView(c);
-  tutEye.setTextSize(11);
-  tutEye.setLetterSpacing(0.12f);
-  tutEye.setTextColor(cyanAccent);
-  tutEye.setTypeface(NativeUI.font(c, true));
-  LinearLayout.LayoutParams eyeLp = new LinearLayout.LayoutParams(0, -2, 1f);
-  topMeta.addView(tutEye, eyeLp);
-
-  LinearLayout dotRow = new LinearLayout(c);
-  dotRow.setGravity(Gravity.CENTER_VERTICAL);
-  topMeta.addView(dotRow);
-
-  LinearLayout slideBody = new LinearLayout(c);
-  slideBody.setOrientation(LinearLayout.VERTICAL);
-
-  TextView tutTitle = new TextView(c);
-  tutTitle.setTextSize(21);
-  tutTitle.setTextColor(ink);
-  tutTitle.setTypeface(NativeUI.font(c, true));
-  tutTitle.setPadding(0, dp(8), 0, dp(6));
-
-  TextView tutBody = new TextView(c);
-  tutBody.setTextSize(13.5f);
-  tutBody.setTextColor(muted);
-  tutBody.setLineSpacing(dp(3), 1f);
-  tutBody.setPadding(0, 0, 0, dp(14));
-
-  LinearLayout interactiveBox = new LinearLayout(c);
-  interactiveBox.setOrientation(LinearLayout.VERTICAL);
-  interactiveBox.setPadding(dp(14), dp(14), dp(14), dp(14));
-  GradientDrawable wellBg = new GradientDrawable();
-  wellBg.setColor(0x52060b1c);
-  wellBg.setCornerRadius(dp(18));
-  wellBg.setStroke(dp(1), 0x34ffffff);
-  interactiveBox.setBackground(wellBg);
-  LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(-1, -2);
-  boxLp.bottomMargin = dp(18);
-
-  slideBody.addView(tutTitle);
-  slideBody.addView(tutBody);
-  slideBody.addView(interactiveBox, boxLp);
-
-  LinearLayout btnRow = new LinearLayout(c);
-  btnRow.setGravity(Gravity.CENTER_VERTICAL);
-
-  Button btnCardSkip = new Button(c);
-  btnCardSkip.setText("Skip tutorial");
-  btnCardSkip.setAllCaps(false);
-  btnCardSkip.setTextSize(13);
-  btnCardSkip.setTextColor(0xb8dce6ff);
-  btnCardSkip.setBackground(null);
-  btnCardSkip.setStateListAnimator(null);
-  btnCardSkip.setOnClickListener(v -> finishNow());
-
-  Button btnBack = new Button(c);
-  btnBack.setText("Back");
-  btnBack.setAllCaps(false);
-  btnBack.setTextColor(ink);
-  btnBack.setBackground(glassPill(0x22ffffff, 0x45ffffff, 20));
-  btnBack.setStateListAnimator(null);
-
-  Button btnNext = new Button(c);
-  btnNext.setText("Next");
-  btnNext.setAllCaps(false);
-  btnNext.setTypeface(NativeUI.font(c, true));
-  btnNext.setTextColor(0xffffffff);
-  btnNext.setBackground(glassPill(0x5a7bc0ff, 0x82ffffff, 20));
-  btnNext.setStateListAnimator(null);
-
-  LinearLayout.LayoutParams bSkip = new LinearLayout.LayoutParams(-2, dp(42));
-  LinearLayout.LayoutParams bSpace = new LinearLayout.LayoutParams(0, 1, 1f);
-  LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(-2, dp(42));
-  b1.rightMargin = dp(8);
-  LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(-2, dp(42));
-  btnBack.setPadding(dp(16), 0, dp(16), 0);
-  btnNext.setPadding(dp(18), 0, dp(18), 0);
-  btnRow.addView(btnCardSkip, bSkip);
-  btnRow.addView(new View(c), bSpace);
-  btnRow.addView(btnBack, b1);
-  btnRow.addView(btnNext, b2);
-
-  tutCard.addView(topMeta);
-  tutCard.addView(slideBody);
-  tutCard.addView(btnRow);
-  stage3Wrap.addView(tutCard, new LayoutParams(-1, -2, Gravity.CENTER));
-  addView(stage3Wrap, new LayoutParams(-1, -1));
-
-  // Top-right Liquid Glass Skip pill visible throughout
-  Button skipTop = new Button(c);
-  skipTop.setText("Skip tutorial");
-  skipTop.setAllCaps(false);
-  skipTop.setTextSize(12.5f);
-  skipTop.setTextColor(ink);
-  skipTop.setPadding(dp(14), 0, dp(14), 0);
-  skipTop.setBackground(glassPill(0x24ffffff, 0x48ffffff, 22));
-  skipTop.setStateListAnimator(null);
+  Button skipSplash = new Button(c);
+  skipSplash.setText("Skip tutorial");
+  skipSplash.setAllCaps(false);
+  skipSplash.setTextSize(12.5f);
+  skipSplash.setTextColor(ink);
+  skipSplash.setPadding(dp(14), 0, dp(14), 0);
+  GradientDrawable skBg = new GradientDrawable();
+  skBg.setColor(0x1effffff);
+  skBg.setCornerRadius(dp(20));
+  skBg.setStroke(dp(1), 0x38ffffff);
+  skipSplash.setBackground(skBg);
+  skipSplash.setStateListAnimator(null);
   LayoutParams skipLp = new LayoutParams(-2, dp(36), Gravity.TOP | Gravity.END);
   skipLp.topMargin = dp(42);
   skipLp.rightMargin = dp(18);
-  addView(skipTop, skipLp);
-  skipTop.setOnClickListener(v -> finishNow());
+  splashLayer.addView(skipSplash, skipLp);
+  skipSplash.setOnClickListener(v -> finishNow());
 
-  Runnable renderInteractive = new Runnable() {
-   @Override public void run() {
-    interactiveBox.removeAllViews();
-    TextView hint = new TextView(c);
-    hint.setTextSize(10.5f);
-    hint.setLetterSpacing(0.11f);
-    hint.setTextColor(0xa6c4dcff);
-    LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(-1, -2);
-    hLp.bottomMargin = dp(8);
-    interactiveBox.addView(hint, hLp);
+  addView(splashLayer, new LayoutParams(-1, -1));
 
-    if (tutIndex == 0) {
-     hint.setText("LIVE TIME · 12H/24H & BATTERY SAVER");
-     LinearLayout topTime = new LinearLayout(c);
-     topTime.setGravity(Gravity.CENTER_VERTICAL);
-     topTime.setPadding(0, 0, 0, dp(6));
-     TextView bigTimer = new TextView(c);
-     bigTimer.setText(demoMode.equals("25m Focus") ? "25:00" : demoMode.equals("50m Deep") ? "50:00" : "01:14:22");
-     bigTimer.setTextSize(26);
-     bigTimer.setTypeface(NativeUI.font(c, true));
-     bigTimer.setTextColor(ink);
-     topTime.addView(bigTimer, new LinearLayout.LayoutParams(0, -2, 1f));
-     String clockLbl = new java.text.SimpleDateFormat(demoClock24 ? "HH:mm" : "h:mm a", Locale.getDefault()).format(new Date());
-     topTime.addView(chipView(c, clockLbl + " · " + (demoClock24 ? "24h" : "12h"), true, () -> { demoClock24 = !demoClock24; run(); }));
-     interactiveBox.addView(topTime);
+  // 2) Real In-App Coachmark Overlay (hidden until Stage 2 finishes)
+  FrameLayout coachLayer = new FrameLayout(c);
+  coachLayer.setAlpha(0f);
+  coachLayer.setVisibility(GONE);
 
-     LinearLayout row = chipRow(c);
-     for (String m : new String[]{"25m Focus", "50m Deep", "Stopwatch"}) {
-      row.addView(chipView(c, m, demoMode.equals(m), () -> { demoMode = m; run(); }));
-     }
-     interactiveBox.addView(row);
-     interactiveBox.addView(chipView(c,
-      "Super Battery Saver: " + (demoBatterySaver ? "ON · 0% drain" : "OFF · live tick"),
-      demoBatterySaver,
-      () -> { demoBatterySaver = !demoBatterySaver; run(); }
-     ));
-    } else if (tutIndex == 1) {
-     hint.setText("TRY LIVE · ON-DEVICE BLOCKING SHIELDS");
-     LinearLayout row = chipRow(c);
-     row.addView(chipView(c, (demoShorts ? "✓ " : "") + "YT Shorts", demoShorts, () -> { demoShorts = !demoShorts; run(); }));
-     row.addView(chipView(c, (demoReels ? "✓ " : "") + "IG Reels", demoReels, () -> { demoReels = !demoReels; run(); }));
-     row.addView(chipView(c, (demoApps ? "✓ " : "") + "Apps", demoApps, () -> { demoApps = !demoApps; run(); }));
-     interactiveBox.addView(row);
-     int active = (demoShorts ? 1 : 0) + (demoReels ? 1 : 0) + (demoApps ? 1 : 0);
-     TextView status = new TextView(c);
-     status.setTextSize(12);
-     status.setTextColor(active > 0 ? 0xffa8f5cb : muted);
-     status.setText(active + "/3 shields active · Zero screen data uploaded");
-     status.setPadding(0, dp(8), 0, 0);
-     interactiveBox.addView(status);
-    } else if (tutIndex == 2) {
-     int done = (demoTopics[0] ? 1 : 0) + (demoTopics[1] ? 1 : 0) + (demoTopics[2] ? 1 : 0);
-     hint.setText("JEE SYLLABUS (" + Math.round(done * 100f / 3f) + "% DONE) · FR05");
-     String[] subs = {"Physics", "Chemistry", "Maths"};
-     String[] desc = {"4:15 PM · FR05 · Kinematics", "6:00 PM · FR05 · Organic", "7:45 PM · FR05 · Integrals"};
-     LinearLayout subRow = chipRow(c);
-     for (int i = 0; i < subs.length; i++) {
-      final int idx = i;
-      subRow.addView(chipView(c, subs[i], demoSubject == idx, () -> { demoSubject = idx; run(); }));
-     }
-     interactiveBox.addView(subRow);
-     TextView slot = new TextView(c);
-     slot.setTextSize(12);
-     slot.setTextColor(0xe6cbe4ff);
-     slot.setText(desc[demoSubject]);
-     slot.setPadding(0, dp(4), 0, dp(8));
-     interactiveBox.addView(slot);
+  SpotlightMaskView maskView = new SpotlightMaskView(c);
+  coachLayer.addView(maskView, new LayoutParams(-1, -1));
 
-     LinearLayout topRow = chipRow(c);
-     String[] tNames = {"Electrostatics", "Rotation", "Optics"};
-     for (int i = 0; i < tNames.length; i++) {
-      final int idx = i;
-      topRow.addView(chipView(c, (demoTopics[idx] ? "☑ " : "☐ ") + tNames[idx], demoTopics[idx], () -> { demoTopics[idx] = !demoTopics[idx]; run(); }));
-     }
-     interactiveBox.addView(topRow);
-    } else if (tutIndex == 3) {
-     hint.setText("TRY LIVE · SYSTEM THEME & LIQUID GLASS");
-     LinearLayout thRow = chipRow(c);
-     for (String th : new String[]{"System", "Dark", "Light", "B&W"}) {
-      thRow.addView(chipView(c, th, demoTheme.equals(th), () -> {
-       demoTheme = th;
-       if ("Light".equals(th)) {
-        GradientDrawable lg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xdce8f2ff, 0xd4d0e4ff});
-        lg.setCornerRadius(dp(28)); lg.setStroke(dp(1), 0xeaffffff); tutCard.setBackground(lg);
-        tutTitle.setTextColor(0xff0d1c36); tutBody.setTextColor(0xff2c4268); tutEye.setTextColor(0xff005ac1);
-       } else if ("B&W".equals(th)) {
-        GradientDrawable bw = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xe6101010, 0xee060606});
-        bw.setCornerRadius(dp(28)); bw.setStroke(dp(1), 0x88ffffff); tutCard.setBackground(bw);
-        tutTitle.setTextColor(0xffffffff); tutBody.setTextColor(0xffcccccc); tutEye.setTextColor(0xffffffff);
-       } else {
-        GradientDrawable dg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0x4a0f1936, 0x3c0b132b, 0x42141b38});
-        dg.setCornerRadius(dp(28)); dg.setStroke(dp(1), 0x58ffffff); tutCard.setBackground(dg);
-        tutTitle.setTextColor(ink); tutBody.setTextColor(muted); tutEye.setTextColor(cyanAccent);
-       }
-       run();
-      }));
-     }
-     interactiveBox.addView(thRow);
-     TextView tNote = new TextView(c);
-     tNote.setText("Previewing " + demoTheme + " theme with frosted Liquid Glass sheen.");
-     tNote.setTextSize(12);
-     tNote.setTextColor(0xdcd0e6ff);
-     tNote.setPadding(0, dp(4), 0, 0);
-     interactiveBox.addView(tNote);
-    } else {
-     hint.setText("ONLY 2 SPOTLIGHT HEROES · GLOBAL SYNC");
-     LinearLayout spotGrid = new LinearLayout(c);
-     spotGrid.setOrientation(LinearLayout.HORIZONTAL);
-     LinearLayout fBox = new LinearLayout(c);
-     fBox.setOrientation(LinearLayout.VERTICAL);
-     fBox.setPadding(dp(10), dp(10), dp(10), dp(10));
-     fBox.setBackground(glassPill(0x2e28d190, 0x7062f0bc, 14));
-     TextView fe = new TextView(c); fe.setText("MOST FOCUSED"); fe.setTextSize(9.5f); fe.setTextColor(0xff84f6ca); fe.setTypeface(NativeUI.font(c, true));
-     TextView fn = new TextView(c); fn.setText(demoFocusHours >= 18 ? "You" : "Aarav"); fn.setTextSize(13); fn.setTextColor(ink); fn.setTypeface(NativeUI.font(c, true));
-     TextView ft = new TextView(c); ft.setText(Math.max(18, demoFocusHours) + "h 40m"); ft.setTextSize(16); ft.setTextColor(0xffffffff); ft.setTypeface(NativeUI.font(c, true));
-     fBox.addView(fe); fBox.addView(fn); fBox.addView(ft);
+  LinearLayout coachBubbleWrap = new LinearLayout(c);
+  coachBubbleWrap.setOrientation(LinearLayout.VERTICAL);
 
-     LinearLayout dBox = new LinearLayout(c);
-     dBox.setOrientation(LinearLayout.VERTICAL);
-     dBox.setPadding(dp(10), dp(10), dp(10), dp(10));
-     dBox.setBackground(glassPill(0x2eff6478, 0x70ff8896, 14));
-     TextView de = new TextView(c); de.setText("MOST DISTRACTED"); de.setTextSize(9.5f); de.setTextColor(0xffff9ea8); de.setTypeface(NativeUI.font(c, true));
-     TextView dn = new TextView(c); dn.setText("Rohan"); dn.setTextSize(13); dn.setTextColor(ink); dn.setTypeface(NativeUI.font(c, true));
-     TextView dt = new TextView(c); dt.setText("3h 25m"); dt.setTextSize(16); dt.setTextColor(0xffffffff); dt.setTypeface(NativeUI.font(c, true));
-     dBox.addView(de); dBox.addView(dn); dBox.addView(dt);
+  ArrowView topArrow = new ArrowView(c, true);
+  ArrowView bottomArrow = new ArrowView(c, false);
 
-     LinearLayout.LayoutParams lpA = new LinearLayout.LayoutParams(0, -2, 1f); lpA.rightMargin = dp(6);
-     LinearLayout.LayoutParams lpB = new LinearLayout.LayoutParams(0, -2, 1f);
-     spotGrid.addView(fBox, lpA);
-     spotGrid.addView(dBox, lpB);
-     interactiveBox.addView(spotGrid);
-     LinearLayout boostRow = new LinearLayout(c);
-     boostRow.setPadding(0, dp(8), 0, 0);
-     boostRow.addView(chipView(c, "+2h Focus Sim", true, () -> { demoFocusHours += 2; run(); }));
-     interactiveBox.addView(boostRow);
-    }
-   }
-  };
+  LinearLayout coachCard = new LinearLayout(c);
+  coachCard.setOrientation(LinearLayout.VERTICAL);
+  coachCard.setPadding(dp(18), dp(16), dp(18), dp(15));
+  GradientDrawable cardBg = new GradientDrawable();
+  cardBg.setColor(0xff151924);
+  cardBg.setCornerRadius(dp(18));
+  cardBg.setStroke(dp(1), 0x28ffffff);
+  coachCard.setBackground(cardBg);
+  coachCard.setElevation(dp(16));
 
-  Runnable updateDots = () -> {
+  LinearLayout headRow = new LinearLayout(c);
+  headRow.setGravity(Gravity.CENTER_VERTICAL);
+  TextView cEye = new TextView(c);
+  cEye.setTextSize(10.5f);
+  cEye.setLetterSpacing(0.11f);
+  cEye.setTypeface(NativeUI.font(c, true));
+  cEye.setTextColor(0xdcaacaff);
+  headRow.addView(cEye, new LinearLayout.LayoutParams(0, -2, 1f));
+
+  TextView cSkip = new TextView(c);
+  cSkip.setText("Skip");
+  cSkip.setTextSize(12);
+  cSkip.setTextColor(0xa6dce4f5);
+  cSkip.setPadding(dp(6), dp(2), dp(2), dp(4));
+  cSkip.setOnClickListener(v -> finishNow());
+  headRow.addView(cSkip);
+
+  TextView cBody = new TextView(c);
+  cBody.setTextSize(13.5f);
+  cBody.setTextColor(0xfff0f4fc);
+  cBody.setLineSpacing(dp(3), 1f);
+  cBody.setPadding(0, dp(6), 0, dp(14));
+
+  LinearLayout footRow = new LinearLayout(c);
+  footRow.setGravity(Gravity.CENTER_VERTICAL);
+  LinearLayout dotRow = new LinearLayout(c);
+  dotRow.setGravity(Gravity.CENTER_VERTICAL);
+  footRow.addView(dotRow, new LinearLayout.LayoutParams(0, -2, 1f));
+
+  TextView nextBtn = new TextView(c);
+  nextBtn.setText("→");
+  nextBtn.setTextSize(17);
+  nextBtn.setGravity(Gravity.CENTER);
+  nextBtn.setTypeface(NativeUI.font(c, true));
+  nextBtn.setTextColor(0xff141824);
+  GradientDrawable nextBg = new GradientDrawable();
+  nextBg.setColor(0xffffffff);
+  nextBg.setCornerRadius(dp(11));
+  nextBtn.setBackground(nextBg);
+  footRow.addView(nextBtn, new LinearLayout.LayoutParams(dp(38), dp(38)));
+
+  coachCard.addView(headRow);
+  coachCard.addView(cBody);
+  coachCard.addView(footRow);
+
+  LinearLayout.LayoutParams upArrowLp = new LinearLayout.LayoutParams(dp(20), dp(10));
+  LinearLayout.LayoutParams downArrowLp = new LinearLayout.LayoutParams(dp(20), dp(10));
+  coachBubbleWrap.addView(topArrow, upArrowLp);
+  coachBubbleWrap.addView(coachCard, new LinearLayout.LayoutParams(-1, -2));
+  coachBubbleWrap.addView(bottomArrow, downArrowLp);
+
+  LayoutParams wrapLp = new LayoutParams(dp(336), -2);
+  coachLayer.addView(coachBubbleWrap, wrapLp);
+  addView(coachLayer, new LayoutParams(-1, -1));
+
+  final Runnable[] showStepRef = new Runnable[1];
+  showStepRef[0] = () -> {
+   if (finished) return;
+   String[] stepData = COACH_STEPS[tutIndex];
+   cEye.setText(stepData[0]);
+   cBody.setText(stepData[1]);
+   nextBtn.setText(tutIndex == COACH_STEPS.length - 1 ? "✓" : "→");
+
    dotRow.removeAllViews();
-   for (int i = 0; i < TUTORIAL.length; i++) {
+   for (int i = 0; i < COACH_STEPS.length; i++) {
     View d = new View(c);
     GradientDrawable gd = new GradientDrawable();
     gd.setCornerRadius(dp(4));
-    gd.setColor(i == tutIndex ? 0xf0ffffff : 0x45ffffff);
+    gd.setColor(i == tutIndex ? 0xf5ffffff : 0x45ffffff);
     d.setBackground(gd);
     LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(i == tutIndex ? 20 : 6), dp(6));
-    if (i > 0) dlp.leftMargin = dp(4);
+    if (i > 0) dlp.leftMargin = dp(5);
     dotRow.addView(d, dlp);
    }
+
+   final View target = driver != null ? driver.showStep(tutIndex) : null;
+   postDelayed(() -> {
+    if (finished) return;
+    int W = Math.max(dp(320), getWidth());
+    int H = Math.max(dp(500), getHeight());
+    RectF r;
+    if (target != null && target.getWidth() > 0 && target.getHeight() > 0) {
+     int[] tLoc = new int[2], selfLoc = new int[2];
+     target.getLocationInWindow(tLoc);
+     getLocationInWindow(selfLoc);
+     float pad = dp(6);
+     float left = Math.max(dp(8), (tLoc[0] - selfLoc[0]) - pad);
+     float top = Math.max(dp(36), (tLoc[1] - selfLoc[1]) - pad);
+     float right = Math.min(W - dp(8), left + target.getWidth() + pad * 2);
+     float bottom = Math.min(H - dp(24), top + Math.min(target.getHeight(), (int) (H * 0.48f)) + pad * 2);
+     r = new RectF(left, top, right, bottom);
+    } else {
+     r = new RectF(dp(18), H * 0.25f, W - dp(18), H * 0.52f);
+    }
+    maskView.setSpot(r);
+
+    int cardW = Math.min(dp(336), W - dp(28));
+    coachBubbleWrap.measure(
+     MeasureSpec.makeMeasureSpec(cardW, MeasureSpec.EXACTLY),
+     MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+    );
+    int bH = Math.max(dp(150), coachBubbleWrap.getMeasuredHeight());
+    boolean placeBelow = r.centerY() < (H * 0.52f);
+    topArrow.setVisibility(placeBelow ? VISIBLE : INVISIBLE);
+    bottomArrow.setVisibility(placeBelow ? INVISIBLE : VISIBLE);
+
+    float bLeft = Math.max(dp(14), Math.min(W - cardW - dp(14), r.centerX() - cardW * 0.5f));
+    float bTop = placeBelow
+     ? Math.min(H - bH - dp(20), r.bottom + dp(6))
+     : Math.max(dp(40), r.top - bH - dp(6));
+
+    int arrowLeft = Math.max(dp(20), Math.min(cardW - dp(40), Math.round(r.centerX() - bLeft - dp(10))));
+    upArrowLp.leftMargin = arrowLeft;
+    downArrowLp.leftMargin = arrowLeft;
+    coachBubbleWrap.requestLayout();
+
+    LayoutParams lp = (LayoutParams) coachBubbleWrap.getLayoutParams();
+    lp.width = cardW;
+    lp.leftMargin = Math.round(bLeft);
+    lp.topMargin = Math.round(bTop);
+    coachBubbleWrap.setLayoutParams(lp);
+    coachBubbleWrap.setAlpha(0f);
+    coachBubbleWrap.setTranslationY(placeBelow ? dp(8) : -dp(8));
+    coachBubbleWrap.animate().alpha(1f).translationY(0f).setDuration(260).setInterpolator(springEase).start();
+   }, 230);
   };
 
-  Runnable updateTut = () -> {
-   String[] s = TUTORIAL[tutIndex];
-   tutEye.setText((tutIndex + 1) + " / " + TUTORIAL.length + " · " + s[0]);
-   tutTitle.setText(s[1]);
-   tutBody.setText(s[2]);
-   updateDots.run();
-   renderInteractive.run();
-   btnBack.setVisibility(tutIndex == 0 ? INVISIBLE : VISIBLE);
-   btnNext.setText(tutIndex == TUTORIAL.length - 1 ? "Start Using ReAura" : "Next");
-  };
-  updateTut.run();
-
-  Runnable slideTransition = () -> {
-   slideBody.setAlpha(0f);
-   slideBody.setTranslationX(dp(18));
-   updateTut.run();
-   slideBody.animate().alpha(1f).translationX(0f).setDuration(280).setInterpolator(springEase).start();
-  };
-  btnBack.setOnClickListener(v -> {
-   if (tutIndex > 0) {
-    tutIndex--;
-    slideBody.setAlpha(0f);
-    slideBody.setTranslationX(-dp(18));
-    updateTut.run();
-    slideBody.animate().alpha(1f).translationX(0f).setDuration(280).setInterpolator(springEase).start();
+  nextBtn.setOnClickListener(v -> {
+   if (tutIndex + 1 < COACH_STEPS.length) {
+    tutIndex++;
+    showStepRef[0].run();
+   } else {
+    finishNow();
    }
   });
-  btnNext.setOnClickListener(v -> {
-   if (tutIndex + 1 < TUTORIAL.length) { tutIndex++; slideTransition.run(); }
-   else finishNow();
-  });
 
-  // 1) Animate translucent Liquid Glass "hello" then "नमस्ते"
+  // 1) "hello" -> "नमस्ते"
   animEn = ValueAnimator.ofFloat(0f, 1f);
-  animEn.setDuration(1800);
+  animEn.setDuration(1650);
   animEn.setInterpolator(springEase);
   animEn.addUpdateListener(a -> enView.setProgress((float) a.getAnimatedValue()));
   animEn.start();
 
   animHi = ValueAnimator.ofFloat(0f, 1f);
-  animHi.setStartDelay(1620);
-  animHi.setDuration(1550);
+  animHi.setStartDelay(1500);
+  animHi.setDuration(1450);
   animHi.setInterpolator(springEase);
   animHi.addListener(new AnimatorListenerAdapter() {
    @Override public void onAnimationStart(Animator animation) {
-    hiView.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(320).setInterpolator(springEase).start();
+    hiView.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(300).setInterpolator(springEase).start();
    }
   });
   animHi.addUpdateListener(a -> hiView.setProgress((float) a.getAnimatedValue()));
   animHi.start();
 
-  // 2) Optical blur-to-sharp Liquid Glass reveal for "Made by Dhyan" (no character typing)
+  // 2) Optical reveal "Made by Dhyan" (no typing animation)
   postDelayed(() -> {
    if (finished) return;
-   stage1.animate().alpha(0f).scaleX(0.92f).scaleY(0.92f).translationY(-dp(14)).setDuration(560).setInterpolator(springEase).start();
-   stage2.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(700).setInterpolator(springEase).start();
+   stage1.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).translationY(-dp(12)).setDuration(520).setInterpolator(springEase).start();
+   stage2.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(640).setInterpolator(springEase).start();
    if (Build.VERSION.SDK_INT >= 31) {
-    blurAnim = ValueAnimator.ofFloat(22f, 0f);
-    blurAnim.setDuration(820);
+    blurAnim = ValueAnimator.ofFloat(18f, 0f);
+    blurAnim.setDuration(780);
     blurAnim.setInterpolator(springEase);
     blurAnim.addUpdateListener(va -> {
      float r = (float) va.getAnimatedValue();
@@ -527,57 +358,19 @@ final class HelloIntroView extends FrameLayout {
     });
     blurAnim.start();
    }
-   sheenView.setTranslationX(-dp(160));
+   sheenView.setTranslationX(-dp(150));
    sheenView.setAlpha(1f);
-   sheenView.animate().translationX(dp(420)).alpha(0f).setStartDelay(200).setDuration(1150).setInterpolator(springEase).start();
-  }, 3450);
+   sheenView.animate().translationX(dp(400)).alpha(0f).setStartDelay(180).setDuration(1050).setInterpolator(springEase).start();
+  }, 3250);
 
-  // 3) Smooth transition to Interactive Liquid Glass Tutorial
+  // 3) Fade splash away to expose REAL app behind Spotlight Coachmark tour
   postDelayed(() -> {
    if (finished) return;
-   stage2.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).translationY(-dp(12)).setDuration(520).setInterpolator(springEase).start();
-   stage3Wrap.setVisibility(VISIBLE);
-   stage3Wrap.setTranslationY(dp(20));
-   stage3Wrap.animate().alpha(1f).translationY(0f).setDuration(580).setInterpolator(springEase).start();
-  }, 5650);
- }
-
- private GradientDrawable glassPill(int fill, int stroke, float rDp) {
-  GradientDrawable gd = new GradientDrawable();
-  gd.setColor(fill);
-  gd.setCornerRadius(dp(rDp));
-  gd.setStroke(dp(1), stroke);
-  return gd;
- }
-
- private LinearLayout chipRow(Context c) {
-  LinearLayout r = new LinearLayout(c);
-  r.setGravity(Gravity.CENTER_VERTICAL);
-  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-  lp.bottomMargin = dp(6);
-  r.setLayoutParams(lp);
-  return r;
- }
-
- private TextView chipView(Context c, String label, boolean active, Runnable onClick) {
-  TextView tv = new TextView(c);
-  tv.setText(label);
-  tv.setTextSize(12);
-  tv.setTypeface(NativeUI.font(c, active));
-  tv.setTextColor(active ? 0xffffffff : 0xcce0ecff);
-  tv.setPadding(dp(11), dp(7), dp(11), dp(7));
-  tv.setBackground(glassPill(active ? 0x528cc8ff : 0x18ffffff, active ? 0xa8ffffff : 0x36ffffff, 13));
-  LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-  lp.rightMargin = dp(6);
-  lp.bottomMargin = dp(4);
-  tv.setLayoutParams(lp);
-  tv.setOnClickListener(v -> {
-   v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(75).withEndAction(() ->
-    v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
-   ).start();
-   onClick.run();
-  });
-  return tv;
+   splashLayer.animate().alpha(0f).setDuration(480).withEndAction(() -> splashLayer.setVisibility(GONE)).start();
+   coachLayer.setVisibility(VISIBLE);
+   coachLayer.animate().alpha(1f).setDuration(420).start();
+   showStepRef[0].run();
+  }, 5350);
  }
 
  void finishNow() {
@@ -586,8 +379,7 @@ final class HelloIntroView extends FrameLayout {
   if (animEn != null) animEn.cancel();
   if (animHi != null) animHi.cancel();
   if (blurAnim != null) blurAnim.cancel();
-  if (bgDrift != null) bgDrift.cancel();
-  animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setDuration(540).withEndAction(() -> {
+  animate().alpha(0f).setDuration(360).withEndAction(() -> {
    ViewGroup p = (ViewGroup) getParent();
    if (p != null) p.removeView(this);
    if (onDone != null) onDone.run();
@@ -595,6 +387,74 @@ final class HelloIntroView extends FrameLayout {
  }
 
  private int dp(float n) { return NativeUI.dp(getContext(), n); }
+
+ /** Draws dark scrim around the real live highlighted UI View using EVEN_ODD hole cutout. */
+ private static final class SpotlightMaskView extends View {
+  private final RectF spot = new RectF();
+  private final Path path = new Path();
+  private final Paint scrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+  SpotlightMaskView(Context c) {
+   super(c);
+   scrimPaint.setColor(0xc2040710);
+   scrimPaint.setStyle(Paint.Style.FILL);
+   ringPaint.setColor(0x66ffffff);
+   ringPaint.setStyle(Paint.Style.STROKE);
+   ringPaint.setStrokeWidth(NativeUI.dp(c, 1.5f));
+  }
+
+  void setSpot(RectF next) {
+   spot.set(next);
+   invalidate();
+  }
+
+  @Override protected void onDraw(Canvas canvas) {
+   super.onDraw(canvas);
+   float w = getWidth(), h = getHeight(), rad = NativeUI.dp(getContext(), 20);
+   path.reset();
+   path.setFillType(Path.FillType.EVEN_ODD);
+   path.addRect(0f, 0f, w, h, Path.Direction.CW);
+   if (spot.width() > 0 && spot.height() > 0) {
+    path.addRoundRect(spot, rad, rad, Path.Direction.CW);
+   }
+   canvas.drawPath(path, scrimPaint);
+   if (spot.width() > 0 && spot.height() > 0) {
+    canvas.drawRoundRect(spot, rad, rad, ringPaint);
+   }
+  }
+ }
+
+ /** Draws the sleek triangular pointer connecting CoachCard to the spotlighted element. */
+ private static final class ArrowView extends View {
+  private final boolean pointUp;
+  private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final Path path = new Path();
+
+  ArrowView(Context c, boolean pointUp) {
+   super(c);
+   this.pointUp = pointUp;
+   paint.setColor(0xff151924);
+   paint.setStyle(Paint.Style.FILL);
+  }
+
+  @Override protected void onDraw(Canvas canvas) {
+   super.onDraw(canvas);
+   float w = getWidth(), h = getHeight();
+   path.reset();
+   if (pointUp) {
+    path.moveTo(0f, h);
+    path.lineTo(w * 0.5f, 0f);
+    path.lineTo(w, h);
+   } else {
+    path.moveTo(0f, 0f);
+    path.lineTo(w * 0.5f, h);
+    path.lineTo(w, 0f);
+   }
+   path.close();
+   canvas.drawPath(path, paint);
+  }
+ }
 
  /** Hardware-accelerated multi-pass translucent Liquid Glass Bezier writer with moving tip gleam. */
  private static final class StrokeView extends View {
