@@ -7,10 +7,10 @@ public class MainActivity extends Activity {
  private long testEndMs=0;
  private final Set<String> testSubs=new LinkedHashSet<>(Arrays.asList("Physics","Chemistry","Maths")),testBranches=new LinkedHashSet<>(),testChapterIds=new LinkedHashSet<>(),testSubtopicIds=new LinkedHashSet<>(),runVisited=new HashSet<>(),runMarked=new HashSet<>();
  private final Map<String,String> runAnswers=new HashMap<>();
- private JSONObject activePaper=null,lastTestAttempt=null;private TextView allUsageTotal;private long usageRevision=-1;private final Map<String,TextView> usageLabels=new HashMap<>();private TextView timerText,activityText,syncText,timerCaption;private Button toggle,finish;private GoalHero hero;private JSONObject shownTimer;private AlertDialog dialog;private final Handler h=new Handler(Looper.getMainLooper());private final ExecutorService io=Executors.newSingleThreadExecutor();private long lastHero=0;private String uiSignature="";private long signatureRevision=-1;private String signatureScope="",cachedSignature="";private boolean returningToApp=false;private android.media.MediaPlayer sound;private final AmbientSound ambience=new AmbientSound();
+ private JSONObject activePaper=null,lastTestAttempt=null;private TextView allUsageTotal;private long usageRevision=-1;private final Map<String,TextView> usageLabels=new HashMap<>();private TextView timerText,activityText,syncText,timerCaption,updateBadge;private String updateTag="",updateUrl="",updateNotes="";private boolean updateChecked=false;private Button toggle,finish;private GoalHero hero;private JSONObject shownTimer;private AlertDialog dialog;private final Handler h=new Handler(Looper.getMainLooper());private final ExecutorService io=Executors.newSingleThreadExecutor();private long lastHero=0;private String uiSignature="";private long signatureRevision=-1;private String signatureScope="",cachedSignature="";private boolean returningToApp=false;private android.media.MediaPlayer sound;private final AmbientSound ambience=new AmbientSound();
  int INK=NativeUI.INK,MUTED=NativeUI.MUTED,GREEN=NativeUI.VIOLET,BG=NativeUI.GROUND;private LinearLayout sharedUsageList;private String usageKeys="";private long renderGeneration=0;private TextView checklistSummary;private ProgressBar checklistProgress;private String renderedPage="";private final Map<String,Integer> pageScroll=new HashMap<>();
  int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}interface Work{void run()throws Exception;}void act(Work w){try{w.run();}catch(Exception e){toast(e.getMessage());}}void toast(String text){Toast.makeText(this,text==null?"Please try again.":text,Toast.LENGTH_LONG).show();}
- @Override public void onCreate(Bundle b){super.onCreate(b);s=NativeStore.get(this);engine=FocusToolsService.engine(this);cloud=NativeCloud.get(s);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);page=getIntent().getStringExtra("page");if("Tests".equals(page))page="Blocking";if(page==null||!Arrays.asList("Today","Blocking","Planner","Activity","Settings").contains(page))page="Today";render();engine.publish();FocusToolsService.ensure(this);if(!handleIncomingPdfIntent(getIntent())&&!s.prefs.getBoolean("onboardingSeen",false)&&!cloud.isGoogleSignedIn())h.post(this::googleLoginDialog);else if(!s.prefs.getBoolean("permPromptSeen",false)&&(!blockingEnabled()||!UsageReader.allowed(this)||!Settings.canDrawOverlays(this)||(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)))h.post(this::startupPermissionsDialog);}
+ @Override public void onCreate(Bundle b){super.onCreate(b);s=NativeStore.get(this);engine=FocusToolsService.engine(this);cloud=NativeCloud.get(s);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);page=getIntent().getStringExtra("page");if("Tests".equals(page))page="Blocking";if(page==null||!Arrays.asList("Today","Blocking","Planner","Activity","Settings").contains(page))page="Today";render();engine.publish();FocusToolsService.ensure(this);if(!handleIncomingPdfIntent(getIntent())&&!s.prefs.getBoolean("onboardingSeen",false)&&!cloud.isGoogleSignedIn())h.post(this::googleLoginDialog);else if(!s.prefs.getBoolean("permPromptSeen",false)&&(!blockingEnabled()||!UsageReader.allowed(this)||!Settings.canDrawOverlays(this)||(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)))h.post(this::startupPermissionsDialog);checkAppUpdate();}
  @Override public void onConfigurationChanged(android.content.res.Configuration configuration){super.onConfigurationChanged(configuration);render();}
  @Override public void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);if(handleIncomingPdfIntent(i))return;page=i.getStringExtra("page")==null?"Today":i.getStringExtra("page");render();}
  private boolean handleIncomingPdfIntent(Intent i){
@@ -97,6 +97,8 @@ public class MainActivity extends Activity {
   root=column();root.setBackground(new NativeUI.Scene(AppAppearance.light(this),AppAppearance.reduceTransparency(this),AppAppearance.bw(this)));root.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());return insets;});setContentView(root);
   LinearLayout top=new LinearLayout(this);top.setGravity(android.view.Gravity.CENTER_VERTICAL);top.setPadding(dp(20),dp(12),dp(20),dp(12));
   LinearLayout titles=column();TextView title=text(page.equals("Today")?getString(R.string.app_name):page,26,INK);title.setTypeface(NativeUI.font(this,true));shellTitle=title;titles.addView(title);top.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
+  updateBadge=text("↓ Update",12,0xffffffff);updateBadge.setTypeface(NativeUI.font(this,true));updateBadge.setPadding(dp(11),dp(6),dp(11),dp(6));updateBadge.setBackground(NativeUI.bg(GREEN,16));updateBadge.setContentDescription("App update available");updateBadge.setFocusable(true);updateBadge.setOnClickListener(v->showUpdateDialog());updateBadge.setVisibility(updateTag.isEmpty()?View.GONE:View.VISIBLE);
+  LinearLayout.LayoutParams upLp=new LinearLayout.LayoutParams(-2,-2);upLp.rightMargin=dp(10);top.addView(updateBadge,upLp);
   ImageView avatar=new ImageView(this);avatar.setImageResource(R.drawable.stillpoint_mark);avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);avatar.setBackground(NativeUI.bg(AppAppearance.light(this)?0xff1663c4:0xff204b83,18));avatar.setContentDescription("Open settings and connected devices");avatar.setFocusable(true);avatar.setOnClickListener(v->{page="Settings";render();});top.addView(avatar,new LinearLayout.LayoutParams(dp(44),dp(44)));
   int width=getResources().getConfiguration().screenWidthDp;
   LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(width>=680?dp(Math.min(width,1040)):-1,-2);topLp.gravity=Gravity.CENTER_HORIZONTAL;root.addView(top,topLp);
@@ -1228,7 +1230,7 @@ public class MainActivity extends Activity {
   actionRow(backup,"Export backup","Save goals, history and preferences",()->startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"ReAura-"+J.day(SyncClock.now())+".json"),41));
   actionRow(backup,"Import backup","Restore a previous ReAura, Stillpoint or Dhyan export",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE),42));
   note(backup,"Your AI key is encrypted on this phone and excluded from backups. App classification uses app identity, not messages or screenshots.");
-  TextView about=note(content,"ReAura 26.0.0 · native Android\nCharacter artwork from your supplied APK.");about.setTextSize(11);about.setGravity(Gravity.CENTER);
+  TextView about=note(content,"ReAura 3.78 · native Android\nCharacter artwork from your supplied APK.");about.setTextSize(11);about.setGravity(Gravity.CENTER);
  }
  void accountCard(){
  LinearLayout account=card();heading(account,"Your ReAura space");
@@ -1258,6 +1260,45 @@ public class MainActivity extends Activity {
   button(box,"Open Accessibility Settings",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),true);
   button(box,"Open App Info (Fix Restricted setting)",()->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))),false);
   showInfo("Permission Needed for Blocking",box);
+ }
+ void checkAppUpdate(){
+  if(updateChecked)return;updateChecked=true;
+  io.execute(()->{
+   try{
+    java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://api.github.com/repos/Dhyan2404/ReAura/releases/latest").openConnection();
+    c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("User-Agent","ReAura-Android");
+    if(c.getResponseCode()==200){
+     JSONObject rel=J.obj(NativeStore.read(c.getInputStream()));
+     String tag=rel.optString("tag_name","").trim();
+     String cur=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+     if(!tag.isEmpty()&&isNewerVersion(tag,cur)){
+      String apkUrl=rel.optString("html_url","https://github.com/Dhyan2404/ReAura/releases/latest");
+      JSONArray assets=rel.optJSONArray("assets");
+      if(assets!=null)for(int i=0;i<assets.length();i++){JSONObject a=assets.optJSONObject(i);if(a!=null&&a.optString("name","").endsWith(".apk")){apkUrl=a.optString("browser_download_url",apkUrl);break;}}
+      updateTag=tag;updateUrl=apkUrl;updateNotes=rel.optString("body","");
+      runOnUiThread(()->{if(updateBadge!=null){updateBadge.setText("↓ "+tag);updateBadge.setVisibility(View.VISIBLE);}});
+     }
+    }
+    c.disconnect();
+   }catch(Exception ignored){}
+  });
+ }
+ static boolean isNewerVersion(String remote,String local){
+  String[] a=remote.replaceAll("^[^0-9]+","").split("\\."),b=String.valueOf(local).replaceAll("^[^0-9]+","").split("\\.");
+  int len=Math.max(a.length,b.length);
+  for(int i=0;i<len;i++){
+   int av=i<a.length?parseIntSafe(a[i]):0,bv=i<b.length?parseIntSafe(b[i]):0;
+   if(av!=bv)return av>bv;
+  }
+  return false;
+ }
+ static int parseIntSafe(String s){try{return Integer.parseInt(s.replaceAll("[^0-9]",""));}catch(Exception e){return 0;}}
+ void showUpdateDialog(){
+  LinearLayout box=column();
+  note(box,"A new version of ReAura ("+updateTag+") is available on GitHub.");
+  if(!updateNotes.trim().isEmpty())note(box,updateNotes.trim());
+  button(box,"Download & Install "+updateTag,()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(updateUrl))),true);
+  showInfo("Update Available",box);
  }
  void startupPermissionsDialog(){
   LinearLayout box=column();
