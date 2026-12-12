@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.dhyan.regain.v4" android:versionCode="406" android:versionName="4.6">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.dhyan.regain.v4" android:versionCode="407" android:versionName="4.7">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -37,5 +37,6 @@
     <receiver android:name=".GoalWidget" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/goal_widget"/></receiver>
     <receiver android:name=".ReminderReceiver" android:exported="false"/>
     <receiver android:name=".BootReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
+    <provider android:name=".PhotoProvider" android:authorities="com.dhyan.regain.v4.photoprovider" android:exported="false" android:grantUriPermissions="true"/>
   </application>
 </manifest>

@@ -14,7 +14,8 @@ import {
   buildLocalWeeklyStudyPlan
 } from '../shared/jee-syllabus.js';
 import { buildLeaderboardData, pickSpotlightUsers, leaderboardHTML } from '../shared/leaderboard-ui.js';
-import { computeStamps, stampPassportHTML } from '../shared/stamps-ui.js';
+import { photoStampJournalHTML, studyDayQuote, addPhotoStamp, getDayPhotoStamps, removePhotoStamp } from '../shared/stamps-ui.js';
+import { mergeLeaderboardEntries, publishAndFetchGlobalLeaderboard } from '../shared/global-leaderboard-service.js';
 import { loadToolsState, saveToolsState, daysUntilExam, defaultToolsState } from '../shared/todo-ai-ui.js';
 import { generateJeeTestPaper, evaluateJeeTest } from '../shared/jee-question-bank.js';
 import { extractBatchesFromText, parseOfflineTimetableText } from '../shared/timetable-pdf.js';
@@ -183,11 +184,44 @@ test('pickSpotlightUsers & leaderboardHTML display only Most Time Focused and Mo
   assert.ok(!html.includes('Mira'));
 });
 
-test('computeStamps and stampPassportHTML render unlocked Regain stamps cleanly', () => {
-  const stamps = computeStamps(600);
-  assert.equal(stamps.filter(s => s.earned).length, 2);
-  const passport = stampPassportHTML(600, 30);
-  assert.ok(passport.includes('First Spark'));
-  assert.ok(passport.includes('Deep Flow'));
-  assert.ok(passport.includes('Focus Stamps (2 / 8)'));
+test('photoStampJournalHTML & storage manage photo study stamps, quote, and certified seal', () => {
+  const day = '2099-12-03';
+  const mem = new Map();
+  globalThis.localStorage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
+  const added = addPhotoStamp(day, { dataUrl: 'data:image/jpeg;base64,abc', durationMs: 3600000 });
+  assert.ok(added && getDayPhotoStamps(day).length === 1);
+  const html = photoStampJournalHTML(451, day, 60);
+  assert.ok(html.includes('Studied that day'));
+  assert.ok(html.includes('7h 31m'));
+  assert.ok(html.includes('REAURA'));
+  assert.ok(html.includes('CERTIFIED'));
+  assert.ok(studyDayQuote(7.5 * 3600000, 1).includes('A long, deep stretch.'));
+  removePhotoStamp(day, added.id);
+  assert.equal(getDayPhotoStamps(day).length, 0);
+});
+
+test('non-Google global leaderboard merges ntfy.sh + textdb.dev records cleanly without Firebase', async () => {
+  const merged = mergeLeaderboardEntries([
+    [{ uid: 'u1', name: 'Aarav', totalMinutes: 100, distractMinutes: 15, updatedAt: 1000 }],
+    [{ uid: 'u1', name: 'Aarav', totalMinutes: 140, distractMinutes: 15, updatedAt: 2000 }, { uid: 'u2', name: 'Rohan', totalMinutes: 60, distractMinutes: 90, updatedAt: 1500 }]
+  ], 'u1', 2500);
+  assert.equal(merged.length, 2);
+  assert.equal(merged[0].totalMinutes, 140);
+  assert.equal(merged[0].isSelf, true);
+
+  let postedNtfy = 0, postedTextDb = 0;
+  const mockFetch = async (url, opts = {}) => {
+    if (url.startsWith('https://ntfy.sh/') && opts.method === 'POST') { postedNtfy++; return { ok: true, text: async () => '' }; }
+    if (url.startsWith('https://textdb.dev/') && opts.method === 'POST') { postedTextDb++; return { ok: true, text: async () => '' }; }
+    if (url.startsWith('https://textdb.dev/')) return { ok: true, text: async () => JSON.stringify([{ uid: 'ext1', name: 'Kavya', totalMinutes: 500, distractMinutes: 5, focusScore: 99, streak: 12, updatedAt: Date.now() }]) };
+    if (url.includes('/json?poll=1')) return { ok: true, text: async () => JSON.stringify({ event: 'message', message: JSON.stringify({ uid: 'ext2', name: 'Dev', totalMinutes: 120, distractMinutes: 80, focusScore: 60, streak: 2, updatedAt: Date.now() }) }) };
+    return { ok: false, text: async () => '' };
+  };
+  const res = await publishAndFetchGlobalLeaderboard({ uid: 'me1', name: 'Dhyan', totalMinutes: 300, distractMinutes: 10, weekMinutes: 200, streak: 5, focusScore: 97 }, mockFetch);
+  assert.equal(res.synced, true);
+  assert.equal(res.provider, 'ntfy.sh + textdb.dev');
+  assert.equal(postedNtfy, 1);
+  assert.equal(postedTextDb, 1);
+  assert.equal(res.users.length, 3);
+  assert.equal(res.users[0].name, 'Kavya');
 });

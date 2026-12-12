@@ -4,6 +4,7 @@ import android.app.*;import android.appwidget.*;import android.content.*;import 
 public class MainActivity extends Activity {
  public static volatile boolean visible=false;private NativeStore s;private NativeEngine engine;private NativeCloud cloud;private LinearLayout root,content;private GlassDock nav;private LinearLayout dockStack;private SessionMiniPlayer miniPlayer;private boolean compactDock;private int dockTravel;private TextView shellTitle;private String shellAppearance="";private ScrollView scroll;private String page="Today",mode="countdown",planTab="schedule",todoFilter="all",todoSearch="",activityTab="overview",settingsFolder="",sylClassFilter="all",sylSubjectFilter="all",sylStatusFilter="all",expandedChapterId="",testSubTab="lab",testMode="main",testClass="all",testDiff="main",testLang="en",runSub="Physics",runSec="all";
  private int testCount=30,testDur=60,pctPyq=25,pctRef=30,pctConcept=15,pctNew=30,runQIdx=0,testSwitchWarnings=0;
+ private String stampDayKey="",pendingStampDay="",pendingStampCaption="";private long pendingStampDurationMs=3600000L;
  private long testEndMs=0;
  private final Set<String> testSubs=new LinkedHashSet<>(Arrays.asList("Physics","Chemistry","Maths")),testBranches=new LinkedHashSet<>(),testChapterIds=new LinkedHashSet<>(),testSubtopicIds=new LinkedHashSet<>(),runVisited=new HashSet<>(),runMarked=new HashSet<>();
  private final Map<String,String> runAnswers=new HashMap<>();
@@ -210,9 +211,10 @@ public class MainActivity extends Activity {
   checklist();
   if(getResources().getConfiguration().screenWidthDp>=600&&getResources().getConfiguration().fontScale<1.3f)pairTodayCards(timerCard,(View)content.getChildAt(content.getChildCount()-1));
   content.removeView(monitor);content.addView(monitor);
-  LinearLayout stampStrip=FocusStamps.todayStrip(this,s,s.studied(true),s.studied(false),this::showStampsDialog);
-  LinearLayout.LayoutParams stLp=new LinearLayout.LayoutParams(-1,-2);stLp.bottomMargin=dp(16);content.addView(stampStrip,stLp);
-  LinearLayout extras=card();heading(extras,"Find your rhythm");LinearLayout extraRow=pair(extras);chip(half(extraRow,false),"Focus stamps",this::showStampsDialog);chip(half(extraRow,true),"Ambient sounds",this::sounds);LinearLayout extraRow2=pair(extras);chip(half(extraRow2,false),"Focus medals",this::medals);chip(half(extraRow2,true),"Leaderboard",()->{activityTab="leaderboard";page="Activity";render();});button(extras,"Add your home-screen widget",this::pinWidget,false);
+  String sDay=stampDayKey.isEmpty()?J.day(SyncClock.now()):stampDayKey;
+  LinearLayout stampCard=FocusStamps.journalCard(this,s,sDay,nextDay->{stampDayKey=nextDay;render();});
+  LinearLayout.LayoutParams stLp=new LinearLayout.LayoutParams(-1,-2);stLp.bottomMargin=dp(16);content.addView(stampCard,stLp);
+  LinearLayout extras=card();heading(extras,"Find your rhythm");LinearLayout extraRow=pair(extras);chip(half(extraRow,false),"Take photo stamp",()->promptAddPhotoStamp(J.day(SyncClock.now()),true));chip(half(extraRow,true),"Ambient sounds",this::sounds);LinearLayout extraRow2=pair(extras);chip(half(extraRow2,false),"Focus medals",this::medals);chip(half(extraRow2,true),"Leaderboard",()->{activityTab="leaderboard";page="Activity";render();});button(extras,"Add your home-screen widget",this::pinWidget,false);
   if(s.prefs.getBoolean("legacyHistory",false)){LinearLayout migration=card();heading(migration,"Bring your history");note(migration,"Pair a connected device or import your previous backup.");button(migration,"Backup & device controls",()->{page="Settings";render();},true);}
  }
  void testsTab(){
@@ -1158,9 +1160,11 @@ public class MainActivity extends Activity {
  }
  void leaderboardView(){
   LinearLayout spotCard=card();spotCard.setTag("coach_leaderboard");heading(spotCard,"Spotlight Leaderboard");
-  TextView spotNote=note(spotCard,"Syncing Global Spotlight…");
+  TextView spotNote=note(spotCard,"Syncing live via ntfy.sh + textdb.dev (no Google required)…");
   LinearLayout spotHost=new LinearLayout(this);spotHost.setOrientation(LinearLayout.VERTICAL);spotCard.addView(spotHost);
-  button(spotCard,"↻ Refresh Global Spotlight",()->render(),false);
+  LinearLayout lbBtns=pair(spotCard);
+  chip(half(lbBtns,false),"↻ Refresh Global",()->render());
+  chip(half(lbBtns,true),"Edit Display Name",()->textDialog("Leaderboard display name",s.settings().optString("name",cloud.isGoogleSignedIn()?cloud.googleName():""),60,nm->{JSONObject st=s.settings();J.set(st,"name",nm);s.put("settings_profile",st);render();}));
   final long gen=renderGeneration;
   io.execute(()->{
    JSONArray localRows=UsageReader.allowed(this)?UsageReader.read(this,7):new JSONArray();
@@ -1211,7 +1215,7 @@ public class MainActivity extends Activity {
    runOnUiThread(()->{
     if(isFinishing()||isDestroyed()||gen!=renderGeneration)return;
     spotHost.removeAllViews();
-    spotNote.setText((fSynced?"Live global sync · ":"Local preview (offline or sync paused) · ")+fCnt+" "+(fCnt==1?"person":"people"));
+    spotNote.setText((fSynced?"Live via ntfy.sh + textdb.dev · ":"Offline · local preview · ")+fCnt+" "+(fCnt==1?"person":"people"));
     if(fFocus!=null){
      String fName=fFocus.optString("name","Student")+(fFocus.optBoolean("isSelf")?" (You)":"");
      long fMin=fFocus.optLong("totalMinutes");
@@ -1275,9 +1279,10 @@ public class MainActivity extends Activity {
     divider(rhythm);switcher(rhythm,"Show chapter & source during JEE tests",settings.optBoolean("showTestChapterTag",true),on->{JSONObject latest=s.settings();J.set(latest,"showTestChapterTag",on);s.put("settings_profile",latest);});switcher(rhythm,"Start the next Pomodoro automatically",settings.optBoolean("autoNextRound"),on->{JSONObject latest=s.settings();J.set(latest,"autoNextRound",on);s.put("settings_profile",latest);});policySwitch(rhythm,"Strict focus · no early finish","strictDefault");policySwitch(rhythm,"Show floating timer","overlay");
     if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)actionRow(rhythm,"Enable timer notifications","Keep timer controls after hiding the overlay",()->requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},81));
    }else if("stamps".equals(settingsFolder)){
-    LinearLayout stampCard=card();heading(stampCard,"Regain Study Passport & Stamps");
-    note(stampCard,"Collect character stamps by reaching study hours or stamping your daily check-in.");
-    LinearLayout stripWrap=column();FocusStamps.populatePassport(this,stripWrap,s,s.studied(false));stampCard.addView(stripWrap);
+    String sDay=stampDayKey.isEmpty()?J.day(SyncClock.now()):stampDayKey;
+    LinearLayout stampWrap=FocusStamps.journalCard(this,s,sDay,nextDay->{stampDayKey=nextDay;render();});
+    LinearLayout.LayoutParams swLp=new LinearLayout.LayoutParams(-1,-2);swLp.bottomMargin=dp(14);content.addView(stampWrap,swLp);
+    LinearLayout stampCard=card();heading(stampCard,"Milestones");
     button(stampCard,"Open Focus Medals (20 milestones)",this::medals,false);
    }else if("blocking".equals(settingsFolder)){
     LinearLayout awareness=card();heading(awareness,"Blocking, Battery Saver & AI");
@@ -1307,11 +1312,11 @@ public class MainActivity extends Activity {
   View firstFolder=settingsFolderTile("appearance","Appearance & Motion",thLabel+" · Tactile depth · Intro replay","appearance");
   firstFolder.setTag("coach_theme");
   settingsFolderTile("study","Study Rhythm & Timers","Batch "+TimetableImporter.batchCode(this)+" · Goal "+J.duration(s.settings().optInt("dailyGoal")*60000L),"study");
-  settingsFolderTile("stamps","Focus Stamps & Medals",FocusStamps.earnedCount(s.studied(false))+"/"+FocusStamps.CATALOG.length+" character seals unlocked","stamps");
+  settingsFolderTile("stamps","Study Photo Stamps",FocusStamps.totalPhotoCount(this)+" study photos · Camera journal","stamps");
   settingsFolderTile("Blocking","Blocking, Battery & AI",FocusToolsService.superBatterySaver(this)?"Battery Saver ON":"Live tracking"+" · Guardrails & BYOK","blocking");
   settingsFolderTile("cloud","Account, Sync & Backups",cloud.isGoogleSignedIn()?cloud.googleName():(s.prefs.getBoolean("cloud",false)?"Cloud paired":"Local device · QR pair"),"account");
-  settingsFolderTile("about","Updates & About Me",updateTag.isEmpty()?"ReAura 4.6 · Built by Dhyan Patel":"Update "+updateTag+" ready!","about");
-  TextView about=note(content,"ReAura 4.6 · Built by Dhyan Patel");about.setTextSize(11);about.setGravity(Gravity.CENTER);
+  settingsFolderTile("about","Updates & About Me",updateTag.isEmpty()?"ReAura 4.7 · Built by Dhyan Patel":"Update "+updateTag+" ready!","about");
+  TextView about=note(content,"ReAura 4.7 · Built by Dhyan Patel");about.setTextSize(11);about.setGravity(Gravity.CENTER);
  }
  View settingsFolderTile(String iconKind,String title,String subtitle,String key){
   LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1329,11 +1334,53 @@ public class MainActivity extends Activity {
   row.setOnClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);settingsFolder=key;render();});
   return row;
  }
- void showStampsDialog(){
+ void promptAddPhotoStamp(String dayKey,boolean useCamera){
+  pendingStampDay=(dayKey==null||dayKey.isEmpty())?J.day(SyncClock.now()):dayKey;
+  long defaultMin=Math.max(15L,s.studied(true)/60000L>0?Math.min(240L,s.studied(true)/60000L):60L);
   LinearLayout box=column();
-  note(box,"Collect Regain focus stamps by building study hours and daily check-ins. Tap any unlocked stamp to play its slam animation!");
-  FocusStamps.populatePassport(this,box,s,s.studied(false));
-  showInfo("Regain Focus Stamps",box);
+  note(box,"Attach your focus duration caption (shown right below your photo stamp):");
+  EditText durIn=field(box,"Minutes studied (e.g. 60 or 225)",String.valueOf(defaultMin),true);
+  EditText capIn=field(box,"Optional caption (blank uses duration)", "",false);
+  LinearLayout quick=pair(box);
+  int[] presets={25,60,120,225};
+  for(int i=0;i<presets.length;i++){
+   final int pm=presets[i];
+   chip(half(quick,i==presets.length-1),J.duration(pm*60000L),()->durIn.setText(String.valueOf(pm)));
+  }
+  showForm(useCamera?"Take Study Photo Stamp":"Add Photo from Gallery",box,()->{
+   int mins=60;
+   try{mins=Math.max(1,Math.min(1440,Integer.parseInt(durIn.getText().toString().trim())));}catch(Exception ignored){}
+   pendingStampDurationMs=mins*60000L;
+   pendingStampCaption=capIn.getText().toString().trim();
+   launchStampCapture(useCamera);
+  });
+ }
+ void launchStampCapture(boolean useCamera){
+  if(useCamera){
+   if(checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){
+    requestPermissions(new String[]{android.Manifest.permission.CAMERA},88);
+    return;
+   }
+   try{
+    File dir=new File(getFilesDir(),"stamps");if(!dir.exists())dir.mkdirs();
+    File f=new File(dir,"pending_capture.jpg");
+    Uri uri=PhotoProvider.uriForFile(this,"pending_capture.jpg");
+    Intent cam=new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+    cam.putExtra(android.provider.MediaStore.EXTRA_OUTPUT,uri);
+    cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    startActivityForResult(cam,88);
+   }catch(Exception e){toast("Camera unavailable: "+e.getMessage());}
+  }else{
+   Intent pick=new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+   startActivityForResult(Intent.createChooser(pick,"Choose study photo"),89);
+  }
+ }
+ @Override public void onRequestPermissionsResult(int req,String[] perms,int[] grants){
+  super.onRequestPermissionsResult(req,perms,grants);
+  if(req==88){
+   if(grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED)launchStampCapture(true);
+   else toast("Camera permission needed to take study photo stamps.");
+  }
  }
  void accountCard(){
  LinearLayout account=card();heading(account,"Your ReAura space");
@@ -1633,5 +1680,5 @@ public class MainActivity extends Activity {
  }
 
  void showInfo(String title,LinearLayout box){box.setPadding(dp(20),dp(8),dp(20),dp(18));ScrollView sc=new ScrollView(this);sc.addView(box);dialog=builder().setTitle(title).setView(sc).setPositiveButton("Done",null).show();finishDialogStyle(dialog);}
- @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==46){if(result==RESULT_OK&&data!=null)reviewEnrollment(data.getStringExtra("qr"));return;}if(req==44){if(result==RESULT_OK)enableVpn();else toast("Internet protection needs Android VPN permission.");return;}if(result!=RESULT_OK||data==null||data.getData()==null)return;Uri uri=data.getData();if(req==47){importPdfFromUri(uri);return;}io.execute(()->{try{if(req==41){try(OutputStream o=getContentResolver().openOutputStream(uri)){o.write(s.backup().getBytes("UTF-8"));}}else if(req==42){s.importBackup(NativeStore.read(getContentResolver().openInputStream(uri)));s.prefs.edit().putBoolean("legacyHistory",false).apply();}runOnUiThread(()->{toast(req==41?"Backup saved.":"Backup imported.");render();});}catch(Exception e){runOnUiThread(()->toast(e.getMessage()));}});}
+ @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==88&&result==RESULT_OK){io.execute(()->{try{Uri uri=PhotoProvider.uriForFile(this,"pending_capture.jpg");FocusStamps.savePhotoFromUri(this,uri,pendingStampDay.isEmpty()?J.day(SyncClock.now()):pendingStampDay,pendingStampDurationMs,pendingStampCaption);runOnUiThread(()->{toast("Study photo stamped!");render();});}catch(Exception e){runOnUiThread(()->toast("Could not save photo: "+e.getMessage()));}});return;}if(req==89&&result==RESULT_OK&&data!=null&&data.getData()!=null){final Uri uri=data.getData();io.execute(()->{try{FocusStamps.savePhotoFromUri(this,uri,pendingStampDay.isEmpty()?J.day(SyncClock.now()):pendingStampDay,pendingStampDurationMs,pendingStampCaption);runOnUiThread(()->{toast("Study photo stamped!");render();});}catch(Exception e){runOnUiThread(()->toast("Could not save photo: "+e.getMessage()));}});return;}if(req==46){if(result==RESULT_OK&&data!=null)reviewEnrollment(data.getStringExtra("qr"));return;}if(req==44){if(result==RESULT_OK)enableVpn();else toast("Internet protection needs Android VPN permission.");return;}if(result!=RESULT_OK||data==null||data.getData()==null)return;Uri uri=data.getData();if(req==47){importPdfFromUri(uri);return;}io.execute(()->{try{if(req==41){try(OutputStream o=getContentResolver().openOutputStream(uri)){o.write(s.backup().getBytes("UTF-8"));}}else if(req==42){s.importBackup(NativeStore.read(getContentResolver().openInputStream(uri)));s.prefs.edit().putBoolean("legacyHistory",false).apply();}runOnUiThread(()->{toast(req==41?"Backup saved.":"Backup imported.");render();});}catch(Exception e){runOnUiThread(()->toast(e.getMessage()));}});}
 }

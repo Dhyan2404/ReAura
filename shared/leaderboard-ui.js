@@ -106,7 +106,7 @@ export function leaderboardHTML(records = {}, rangeDays = 7, globalUsers = []) {
     <section class="card">
       <div class="card-header">
         <div>
-          <span class="eyebrow">GLOBAL SPOTLIGHT LEADERBOARD</span>
+          <span class="eyebrow">GLOBAL SPOTLIGHT · LIVE (NTFY + TEXTDB)</span>
           <h2>Focus Champion vs Most Distracted</h2>
         </div>
         <div class="inline-row">
