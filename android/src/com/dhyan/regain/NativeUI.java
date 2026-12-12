@@ -168,6 +168,12 @@ final class NativeUI {
    else if(kind.equals("Planner")){c.drawRoundRect(3,5,21,21,4,4,p);c.drawLine(3,10,21,10,p);c.drawLine(8,3,8,7,p);c.drawLine(16,3,16,7,p);c.drawLine(8,14,10,14,p);c.drawLine(14,14,16,14,p);c.drawLine(8,18,10,18,p);}
    else if(kind.equals("Activity")){c.drawLine(5,20,5,13,p);c.drawLine(12,20,12,5,p);c.drawLine(19,20,19,9,p);c.drawCircle(5,8,1,p);}
    else if(kind.equals("Settings")){c.drawLine(4,7,20,7,p);c.drawLine(4,17,20,17,p);p.setStyle(Paint.Style.FILL);p.setColor(AppAppearance.ground(getContext()));c.drawCircle(9,7,3,p);c.drawCircle(16,17,3,p);p.setColor(color);p.setStyle(Paint.Style.STROKE);c.drawCircle(9,7,3,p);c.drawCircle(16,17,3,p);}
+   else if(kind.equals("appearance")){c.drawCircle(12,12,8.5f,p);p.setStyle(Paint.Style.FILL);c.drawCircle(9,10,1.3f,p);c.drawCircle(14.5f,9.5f,1.3f,p);c.drawCircle(9.5f,14.5f,1.3f,p);p.setStyle(Paint.Style.STROKE);c.drawCircle(15,15,2.2f,p);}
+   else if(kind.equals("study")){c.drawCircle(12,12,8.5f,p);a.moveTo(12,7.5f);a.lineTo(12,12);a.lineTo(15.2f,14);c.drawPath(a,p);}
+   else if(kind.equals("stamps")){c.drawCircle(12,11,6.5f,p);a.moveTo(9,16.5f);a.lineTo(8,21.5f);a.lineTo(12,19.5f);a.lineTo(16,21.5f);a.lineTo(15,16.5f);c.drawPath(a,p);}
+   else if(kind.equals("cloud")){a.moveTo(6.5f,18);a.lineTo(17.5f,18);a.quadTo(21,18,21,14.5f);a.quadTo(21,11.2f,17.8f,10.8f);a.quadTo(16.8f,6,12,6);a.quadTo(7.5f,6,6.8f,10.2f);a.quadTo(3.5f,10.8f,3.5f,14.2f);a.quadTo(3.5f,18,6.5f,18);c.drawPath(a,p);}
+   else if(kind.equals("about")){c.drawCircle(12,12,8.5f,p);c.drawLine(12,11.2f,12,16.2f,p);p.setStyle(Paint.Style.FILL);c.drawCircle(12,8.2f,1.1f,p);p.setStyle(Paint.Style.STROKE);}
+   else if(kind.equals("update")){a.moveTo(12,4);a.lineTo(12,14.5f);a.moveTo(8,10.5f);a.lineTo(12,14.8f);a.lineTo(16,10.5f);a.moveTo(5,18.5f);a.lineTo(19,18.5f);c.drawPath(a,p);}
    else if(kind.equals("play")){a.moveTo(9,5);a.lineTo(19,12);a.lineTo(9,19);a.close();c.drawPath(a,p);}
    else {c.drawCircle(12,12,8,p);c.drawLine(12,8,12,16,p);c.drawLine(8,12,16,12,p);}c.restore();
   }

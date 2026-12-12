@@ -109,7 +109,10 @@ export function leaderboardHTML(records = {}, rangeDays = 7, globalUsers = []) {
           <span class="eyebrow">GLOBAL SPOTLIGHT LEADERBOARD</span>
           <h2>Focus Champion vs Most Distracted</h2>
         </div>
-        <span class="pill">${count} ${count === 1 ? 'Person' : 'People'}</span>
+        <div class="inline-row">
+          <span class="pill">${count} ${count === 1 ? 'Person' : 'People'}</span>
+          <button type="button" class="btn secondary" data-action="refresh-leaderboard" style="min-height:36px;padding:6px 12px;font-size:12px">↻ Refresh Global</button>
+        </div>
       </div>
       <div class="two-col" style="margin-top:8px">
         <article style="padding:22px;border-radius:22px;border:1px solid rgba(92,236,180,0.42);background:linear-gradient(145deg, rgba(38,208,144,0.16), rgba(90,185,255,0.10));box-shadow:inset 0 1px 1px rgba(255,255,255,0.28), 0 14px 36px rgba(10,32,26,0.18);">

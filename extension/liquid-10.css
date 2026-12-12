@@ -82,6 +82,17 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}button:di
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+[data-theme=bw] .btn:not(.secondary) {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-color: #ffffff !important;
+  box-shadow: inset 0 -3px 0 #b8bec8, 0 8px 20px rgba(0,0,0,0.48) !important;
+}
+[data-theme=bw] .btn.secondary, [data-theme=bw] .pill, [data-theme=bw] .sync-chip {
+  background: #171920 !important;
+  color: #f4f6fb !important;
+  border: 1px solid #2e323d !important;
+}
 [data-theme=dark] .depth-card, [data-theme=dark] #main .card:not(.v4-hero) {
   background: linear-gradient(180deg, #1b283c 0%, #121c2c 100%) !important;
   border: 1px solid rgba(190, 215, 255, 0.16) !important;

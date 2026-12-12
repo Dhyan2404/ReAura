@@ -1,4 +1,4 @@
-# ReAura (v4.5)
+# ReAura (v4.6)
 
 Black-OLED study planner, live focus timer, Regain Focus Stamps & animations, Settings Folders, on-device app & Shorts blocker, 2D PDF timetable importer, and Focus Champion vs Most Distracted Spotlight Leaderboard across Android, Desktop, Web, and Browser Extension.
 

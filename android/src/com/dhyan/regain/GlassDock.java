@@ -57,7 +57,7 @@ final class GlassDock extends LinearLayout {
   int next=0;for(int i=0;i<PAGES.length;i++)if(PAGES[i].equals(page))next=i;
   if(selected==next)return;
   boolean animate=selected>=0;selected=next;
-  for(int i=0;i<5;i++){boolean active=i==next;int color=AppAppearance.bw(getContext())?(active?0xff000000:0xffffffff):(active?AppAppearance.accent(getContext()):AppAppearance.ink(getContext()));getChildAt(i).setSelected(active);labels[i].setTextColor(color);labels[i].setTypeface(NativeUI.font(getContext(),active));icons[i].setColor(color);}
+  for(int i=0;i<5;i++){boolean active=i==next;int color=AppAppearance.bw(getContext())?(active?0xff000000:0xffffffff):(active?AppAppearance.accent(getContext()):AppAppearance.ink(getContext()));getChildAt(i).setSelected(active);labels[i].setTextColor(color);labels[i].setTypeface(NativeUI.font(getContext(),active));icons[i].setColor(color);if(active&&animate&&NativeUI.motion(getContext())){icons[i].setScaleX(0.78f);icons[i].setScaleY(0.78f);icons[i].animate().scaleX(1f).scaleY(1f).setDuration(300).setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).start();}}
   settle(next,animate);
  }
  private void settle(int next,boolean animate){

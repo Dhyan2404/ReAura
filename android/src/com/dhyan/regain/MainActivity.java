@@ -7,7 +7,7 @@ public class MainActivity extends Activity {
  private long testEndMs=0;
  private final Set<String> testSubs=new LinkedHashSet<>(Arrays.asList("Physics","Chemistry","Maths")),testBranches=new LinkedHashSet<>(),testChapterIds=new LinkedHashSet<>(),testSubtopicIds=new LinkedHashSet<>(),runVisited=new HashSet<>(),runMarked=new HashSet<>();
  private final Map<String,String> runAnswers=new HashMap<>();
- private JSONObject activePaper=null,lastTestAttempt=null;private TextView allUsageTotal;private long usageRevision=-1;private final Map<String,TextView> usageLabels=new HashMap<>();private TextView timerText,activityText,syncText,timerCaption,updateBadge;private String updateTag="",updateUrl="",updateNotes="";private boolean updateChecked=false;private Button toggle,finish;private GoalHero hero;private JSONObject shownTimer;private AlertDialog dialog;private final Handler h=new Handler(Looper.getMainLooper());private final ExecutorService io=Executors.newSingleThreadExecutor();private long lastHero=0;private String uiSignature="";private long signatureRevision=-1;private String signatureScope="",cachedSignature="";private boolean returningToApp=false;private android.media.MediaPlayer sound;private final AmbientSound ambience=new AmbientSound();
+ private JSONObject activePaper=null,lastTestAttempt=null;private TextView allUsageTotal;private long usageRevision=-1;private final Map<String,TextView> usageLabels=new HashMap<>();private TextView timerText,activityText,syncText,timerCaption,updateBadge;private LinearLayout updatePill;private String updateTag="",updateUrl="",updateNotes="";private boolean updateChecked=false;private Button toggle,finish;private GoalHero hero;private JSONObject shownTimer;private AlertDialog dialog;private final Handler h=new Handler(Looper.getMainLooper());private final ExecutorService io=Executors.newSingleThreadExecutor();private long lastHero=0;private String uiSignature="";private long signatureRevision=-1;private String signatureScope="",cachedSignature="";private boolean returningToApp=false;private android.media.MediaPlayer sound;private final AmbientSound ambience=new AmbientSound();
  int INK=NativeUI.INK,MUTED=NativeUI.MUTED,GREEN=NativeUI.VIOLET,BG=NativeUI.GROUND;private LinearLayout sharedUsageList;private String usageKeys="";private long renderGeneration=0;private TextView checklistSummary;private ProgressBar checklistProgress;private String renderedPage="";private final Map<String,Integer> pageScroll=new HashMap<>();
  int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}interface Work{void run()throws Exception;}void act(Work w){try{w.run();}catch(Exception e){toast(e.getMessage());}}void toast(String text){Toast.makeText(this,text==null?"Please try again.":text,Toast.LENGTH_LONG).show();}
  @Override public void onCreate(Bundle b){super.onCreate(b);s=NativeStore.get(this);engine=FocusToolsService.engine(this);cloud=NativeCloud.get(s);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);page=getIntent().getStringExtra("page");if("Tests".equals(page))page="Blocking";if(page==null||!Arrays.asList("Today","Blocking","Planner","Activity","Settings").contains(page))page="Today";render();engine.publish();FocusToolsService.ensure(this);Runnable afterIntro=()->{if(!handleIncomingPdfIntent(getIntent())&&!s.prefs.getBoolean("onboardingSeen",false)&&!cloud.isGoogleSignedIn())h.post(this::googleLoginDialog);else if(!s.prefs.getBoolean("permPromptSeen",false)&&(!blockingEnabled()||!UsageReader.allowed(this)||!Settings.canDrawOverlays(this)||(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)))h.post(this::startupPermissionsDialog);};if(!s.prefs.getBoolean("helloIntroSeen",false)){s.prefs.edit().putBoolean("helloIntroSeen",true).apply();h.post(()->showHelloIntro(afterIntro));}else afterIntro.run();checkAppUpdate();}
@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
   int count=TimetableImporter.importPdf(this,s,bytes,batch);
   runOnUiThread(()->{engine.publish();ReminderReceiver.schedule(this);render();toast("Imported ONLY batch "+batch+" ("+count+" days).");});
  }
- @Override public void onResume(){super.onResume();visible=true;h.removeCallbacks(pulse);if(s!=null){engine.tick();if(s.prefs.getBoolean("cloud",false))io.execute(()->{try{cloud.sync(true);runOnUiThread(()->{if(visible){engine.tick();render();}});}catch(Exception ignored){}});}if(returningToApp&&activePaper!=null){if(testSwitchWarnings>=3){toast("Test auto-submitted due to 3 app switches (Proctor Lock).");submitNtaPaper();returningToApp=false;return;}toast("Proctor Warning "+testSwitchWarnings+"/3: Do not switch apps during an active NTA test!");}if(returningToApp&&s!=null&&!(dialog!=null&&dialog.isShowing()))render();returningToApp=false;h.post(pulse);consumePendingGoogleAuth();}
+ @Override public void onResume(){super.onResume();visible=true;h.removeCallbacks(pulse);if(s!=null){engine.tick();if(s.prefs.getBoolean("cloud",false))io.execute(()->{try{cloud.sync(true);publishGlobalStatsSync();runOnUiThread(()->{if(visible){engine.tick();render();}});}catch(Exception ignored){}});}if(returningToApp&&activePaper!=null){if(testSwitchWarnings>=3){toast("Test auto-submitted due to 3 app switches (Proctor Lock).");submitNtaPaper();returningToApp=false;return;}toast("Proctor Warning "+testSwitchWarnings+"/3: Do not switch apps during an active NTA test!");}if(returningToApp&&s!=null&&!(dialog!=null&&dialog.isShowing()))render();returningToApp=false;h.post(pulse);consumePendingGoogleAuth();}
  @Override protected void onUserLeaveHint(){super.onUserLeaveHint();if(activePaper!=null)testSwitchWarnings++;}
  @Override public void onMultiWindowModeChanged(boolean isInMultiWindowMode){super.onMultiWindowModeChanged(isInMultiWindowMode);if(activePaper!=null&&isInMultiWindowMode){toast("Split-screen is disabled during NTA tests!");render();}}
  @Override public void onPause(){returningToApp=true;visible=false;h.removeCallbacks(pulse);if(FocusToolsService.superBatterySaver(this)){ReminderReceiver.schedule(this);GoalWidget.updateAll(this);if(cloud!=null&&s!=null&&s.prefs.getBoolean("cloud",false)){CountDownLatch latch=new CountDownLatch(1);io.execute(()->{try{cloud.sync(false);}catch(Exception ignored){}finally{latch.countDown();}});try{latch.await(1200,TimeUnit.MILLISECONDS);}catch(InterruptedException ignored){}}FocusToolsService.stop(this);}super.onPause();}
@@ -98,9 +98,15 @@ public class MainActivity extends Activity {
   root=column();root.setBackground(new NativeUI.Scene(AppAppearance.light(this),AppAppearance.reduceTransparency(this),AppAppearance.bw(this)));root.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());return insets;});setContentView(root);
   LinearLayout top=new LinearLayout(this);top.setGravity(android.view.Gravity.CENTER_VERTICAL);top.setPadding(dp(20),dp(12),dp(20),dp(12));
   LinearLayout titles=column();TextView title=text(page.equals("Today")?getString(R.string.app_name):page,26,INK);title.setTypeface(NativeUI.font(this,true));shellTitle=title;titles.addView(title);top.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
-  updateBadge=text("↓ Update",12,0xffffffff);updateBadge.setTypeface(NativeUI.font(this,true));updateBadge.setPadding(dp(11),dp(6),dp(11),dp(6));updateBadge.setBackground(NativeUI.bg(GREEN,16));updateBadge.setContentDescription("App update available");updateBadge.setFocusable(true);updateBadge.setOnClickListener(v->showUpdateDialog());updateBadge.setVisibility(updateTag.isEmpty()?View.GONE:View.VISIBLE);
-  LinearLayout.LayoutParams upLp=new LinearLayout.LayoutParams(-2,-2);upLp.rightMargin=dp(10);top.addView(updateBadge,upLp);
-  ImageView avatar=new ImageView(this);avatar.setImageResource(R.drawable.stillpoint_mark);avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);avatar.setBackground(NativeUI.bg(AppAppearance.light(this)?0xff1663c4:0xff204b83,18));avatar.setContentDescription("Open settings and connected devices");avatar.setFocusable(true);avatar.setOnClickListener(v->{page="Settings";render();});top.addView(avatar,new LinearLayout.LayoutParams(dp(44),dp(44)));
+  updatePill=new LinearLayout(this);updatePill.setOrientation(LinearLayout.HORIZONTAL);updatePill.setGravity(Gravity.CENTER_VERTICAL);updatePill.setPadding(dp(10),dp(6),dp(12),dp(6));
+  GradientDrawable upBg=new GradientDrawable();upBg.setColor(AppAppearance.light(this)?0xff065f46:0xff0f291e);upBg.setCornerRadius(dp(18));upBg.setStroke(dp(1),AppAppearance.light(this)?0xff10b981:0xff34d399);updatePill.setBackground(upBg);updatePill.setElevation(dp(4));
+  NativeUI.Icon upIco=new NativeUI.Icon(this,"update",0xff6ee7b7);updatePill.addView(upIco,new LinearLayout.LayoutParams(dp(15),dp(15)));
+  updateBadge=text("Update",12,0xffffffff);updateBadge.setTypeface(NativeUI.font(this,true));updateBadge.setPadding(dp(5),0,0,0);updatePill.addView(updateBadge);
+  if(!updateTag.isEmpty())updateBadge.setText(updateTag);
+  updatePill.setContentDescription("App update available");updatePill.setFocusable(true);updatePill.setClickable(true);updatePill.setOnClickListener(v->showUpdateDialog());updatePill.setVisibility(updateTag.isEmpty()?View.GONE:View.VISIBLE);
+  NativeUI.attachPressDepth(updatePill);
+  LinearLayout.LayoutParams upLp=new LinearLayout.LayoutParams(-2,-2);upLp.rightMargin=dp(10);top.addView(updatePill,upLp);
+  ImageView avatar=new ImageView(this);avatar.setImageResource(R.drawable.stillpoint_mark);avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);avatar.setPadding(dp(6),dp(6),dp(6),dp(6));avatar.setBackground(NativeUI.wellCard(this,16));avatar.setContentDescription("Open settings and connected devices");avatar.setFocusable(true);avatar.setOnClickListener(v->{page="Settings";render();});NativeUI.attachPressDepth(avatar);top.addView(avatar,new LinearLayout.LayoutParams(dp(44),dp(44)));
   int width=getResources().getConfiguration().screenWidthDp;
   LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(width>=680?dp(Math.min(width,1040)):-1,-2);topLp.gravity=Gravity.CENTER_HORIZONTAL;root.addView(top,topLp);
   scroll=new DockScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);scroll.setOnScrollChangeListener((v,x,y,ox,oy)->{refreshTileOptics();nav.refreshBackdrop();onDockScroll(y,oy);});
@@ -113,7 +119,12 @@ public class MainActivity extends Activity {
   FrameLayout.LayoutParams navLp=new FrameLayout.LayoutParams(width>=590?dp(540):-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navLp.setMargins(dp(12),0,dp(12),dp(10));stage.addView(dockStack,navLp);
   dockStack.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{int bottom=b-t+dp(22);if(!compactDock&&scroll.getPaddingBottom()!=bottom)scroll.setPadding(0,0,0,bottom);});
   }else{content.animate().cancel();content.setAlpha(1);content.setTranslationX(0);content.removeAllViews();}
-  shellTitle.setText(page.equals("Today")?getString(R.string.app_name):page);nav.select(page);updateDockTimer(s.timer());
+  String nextTitle=page.equals("Today")?getString(R.string.app_name):page;
+  if(!android.text.TextUtils.equals(shellTitle.getText(),nextTitle)&&NativeUI.motion(this)){
+   shellTitle.setAlpha(0.35f);shellTitle.setTranslationY(dp(5));shellTitle.setText(nextTitle);
+   shellTitle.animate().alpha(1f).translationY(0f).setDuration(220).start();
+  }else shellTitle.setText(nextTitle);
+  nav.select(page);updateDockTimer(s.timer());
   if("Blocking".equals(page))blocking();else if("Planner".equals(page))planner();else if("Activity".equals(page))activity();else if("Settings".equals(page))settings();else today();root.requestApplyInsets();animateCardCascade();final int restore=pageScroll.containsKey(page)?pageScroll.get(page):0;final long generation=renderGeneration;scroll.post(()->{if(generation==renderGeneration){scroll.scrollTo(0,restore);refreshTileOptics();nav.refreshBackdrop();}});renderedPage=page;uiSignature=signature();NativeUI.slideTab(content,slide,()->{refreshTileOptics();nav.refreshBackdrop();});
  }
  void animateCardCascade(){
@@ -193,7 +204,7 @@ public class MainActivity extends Activity {
   timerText=text(J.clock(t==null?("stopwatch".equals(mode)?0:s.settings().optInt("focusMinutes",25)*60000L):TimerMath.value(t,SyncClock.now())),48,INK);timerText.setGravity(Gravity.CENTER);timerText.setTypeface(NativeUI.font(this,true));timerText.setLetterSpacing(-.025f);timerText.setPadding(0,dp(8),0,dp(2));timerText.setMaxLines(1);timerText.setAutoSizeTextTypeUniformWithConfiguration(30,48,1,android.util.TypedValue.COMPLEX_UNIT_SP);timerCard.addView(timerText,new LinearLayout.LayoutParams(-1,-2));
   timerCaption=note(timerCard,t==null?s.prefs.getString("sessionTag","Self study"):t.optString("pauseReason",t.optString("tag","Self study")));timerCaption.setGravity(17);timerCaption.setTextSize(13);timerCaption.setPadding(0,dp(2),0,dp(4));if(t==null){timerText.setContentDescription("Session duration. Tap to change");timerText.setOnClickListener(v->editFocusDuration());timerCaption.setContentDescription("Session tag. Tap to change");timerCaption.setOnClickListener(v->editSessionTag());}
   toggle=button(timerCard,t==null?"Start focusing":t.optBoolean("running")?"Pause session":"Continue session",()->{if(s.timer()==null)engine.start(mode,s.settings().optInt("focusMinutes",25),"Focus",s.prefs.getString("sessionTag","Self study"));else engine.toggle();GoalWidget.updateAll(this);syncCloudNow();render();},true);toggle.setCompoundDrawablePadding(dp(8));toggle.setEnabled(!GoalProjection.protectedTimer(t,SyncClock.now()));
-  if(t!=null){finish=button(timerCard,"Finish & save",()->{engine.finish(false);GoalWidget.updateAll(this);syncCloudNow();render();},false);finish.setEnabled(!GoalProjection.protectedTimer(t,SyncClock.now()));}
+  if(t!=null){finish=button(timerCard,"Finish & save",()->{engine.finish(false);GoalWidget.updateAll(this);syncCloudNow();io.execute(this::publishGlobalStatsSync);render();},false);finish.setEnabled(!GoalProjection.protectedTimer(t,SyncClock.now()));}
   if(t!=null&&!Settings.canDrawOverlays(this))button(timerCard,"Enable floating timer",()->startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()))),false);
   LinearLayout monitor=card();heading(monitor,"Focus awareness");activityText=note(monitor,"");if(!UsageReader.allowed(this))button(monitor,"Enable Usage access",()->startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)),true);actionRow(monitor,"Activity & daily usage","See app categories and time spent",()->{page="Activity";render();});updateActivity();
   checklist();
@@ -1128,10 +1139,28 @@ public class MainActivity extends Activity {
   actionRow(status,"AI configuration",ActivityMonitor.configured(this)?"Key saved on this phone":"Add your API key",this::aiDialog);
   if(!UsageReader.allowed(this))button(status,"Enable Usage access",()->startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)),true);updateActivity();
  }
+ void publishGlobalStatsSync(){
+  try{
+   if(s==null||cloud==null||(!cloud.isGoogleSignedIn()&&!s.prefs.getBoolean("cloud",false)))return;
+   JSONArray localRows=UsageReader.allowed(this)?UsageReader.read(this,7):new JSONArray();
+   JSONArray sharedAct=UsageMath.dedupe(s.all("activity")),sessions=s.all("session");
+   long totalStudy=0,totalDistract=0;
+   for(int i=0;i<sessions.length();i++){JSONObject se=sessions.optJSONObject(i);if(se!=null&&"focus".equals(se.optString("mode")))totalStudy+=Math.max(0,se.optLong("durationMs"));}
+   for(int i=0;i<localRows.length();i++){JSONObject r=localRows.optJSONObject(i);if(r==null)continue;long ms=Math.max(0,r.optLong("durationMs"));String cat=engine.category(r.optString("app"),r.optString("category","unknown"));if("study".equals(cat)||"productive".equals(cat))totalStudy+=ms;else if("distraction".equals(cat))totalDistract+=ms;}
+   for(int i=0;i<sharedAct.length();i++){JSONObject r=sharedAct.optJSONObject(i);if(r==null)continue;long ms=Math.max(0,r.optLong("durationMs"));String cat=engine.category(r.optString("app"),r.optString("category","unknown"));if("study".equals(cat)||"productive".equals(cat))totalStudy+=ms;else if("distraction".equals(cat))totalDistract+=ms;}
+   long denom=Math.max(1,totalStudy+totalDistract);int score=(int)Math.round(100.0*totalStudy/denom);
+   Set<String> sDays=new HashSet<>();
+   for(int i=0;i<sessions.length();i++){JSONObject se=sessions.optJSONObject(i);if(se!=null&&"focus".equals(se.optString("mode"))&&se.optLong("durationMs")>=60000L)sDays.add(J.day(se.optLong("endedAt")));}
+   int stk=0;long dayMs=SyncClock.now();while(sDays.contains(J.day(dayMs))||(stk==0&&sDays.contains(J.day(dayMs-86400000L)))){if(!sDays.contains(J.day(dayMs)))dayMs-=86400000L;stk++;dayMs-=86400000L;}
+   String myName=s.settings().optString("name",cloud.isGoogleSignedIn()?cloud.googleName():"You");
+   cloud.publishGlobalLeaderboard(myName,s.studied(false)/60000L,s.studied(true)/60000L,stk,score,totalDistract/60000L);
+  }catch(Exception ignored){}
+ }
  void leaderboardView(){
   LinearLayout spotCard=card();spotCard.setTag("coach_leaderboard");heading(spotCard,"Spotlight Leaderboard");
-  TextView spotNote=note(spotCard,"Loading Focus Champion & Most Distracted…");
+  TextView spotNote=note(spotCard,"Syncing Global Spotlight…");
   LinearLayout spotHost=new LinearLayout(this);spotHost.setOrientation(LinearLayout.VERTICAL);spotCard.addView(spotHost);
+  button(spotCard,"↻ Refresh Global Spotlight",()->render(),false);
   final long gen=renderGeneration;
   io.execute(()->{
    JSONArray localRows=UsageReader.allowed(this)?UsageReader.read(this,7):new JSONArray();
@@ -1162,9 +1191,11 @@ public class MainActivity extends Activity {
    int stk=0;long dayMs=SyncClock.now();while(sDays.contains(J.day(dayMs))||(stk==0&&sDays.contains(J.day(dayMs-86400000L)))){if(!sDays.contains(J.day(dayMs)))dayMs-=86400000L;stk++;dayMs-=86400000L;}
    String myName=s.settings().optString("name",cloud.isGoogleSignedIn()?cloud.googleName():"You");
    JSONArray globalList=new JSONArray();
+   boolean cloudSynced=false;
    try{
     cloud.publishGlobalLeaderboard(myName,totFocusMin,wkMin,stk,score,distMin);
     globalList=cloud.fetchGlobalLeaderboard();
+    cloudSynced=globalList.length()>0;
    }catch(Exception ignored){}
    if(globalList.length()==0){
     globalList.put(J.o("name",myName,"totalMinutes",totFocusMin,"distractMinutes",distMin,"weekMinutes",wkMin,"streak",stk,"focusScore",score,"isSelf",true));
@@ -1176,19 +1207,19 @@ public class MainActivity extends Activity {
     long dm=u.has("distractMinutes")?u.optLong("distractMinutes"):Math.round(u.optLong("totalMinutes")*(100.0-Math.max(1,u.optInt("focusScore",100)))/Math.max(1,u.optInt("focusScore",100)));
     if(worstDist==null||dm>bestD||(dm==bestD&&u.optInt("focusScore",100)<worstDist.optInt("focusScore",100))){bestD=dm;worstDist=u;}
    }
-   final JSONObject fFocus=bestFocus,fDist=worstDist;final long fDistMin=Math.max(0,bestD);final int fCnt=globalList.length();
+   final JSONObject fFocus=bestFocus,fDist=worstDist;final long fDistMin=Math.max(0,bestD);final int fCnt=globalList.length();final boolean fSynced=cloudSynced;
    runOnUiThread(()->{
     if(isFinishing()||isDestroyed()||gen!=renderGeneration)return;
     spotHost.removeAllViews();
-    spotNote.setText("Only Most Time Focused & Most Distracted · "+fCnt+" "+(fCnt==1?"person":"people")+" synced");
+    spotNote.setText((fSynced?"Live global sync · ":"Local preview (offline or sync paused) · ")+fCnt+" "+(fCnt==1?"person":"people"));
     if(fFocus!=null){
      String fName=fFocus.optString("name","Student")+(fFocus.optBoolean("isSelf")?" (You)":"");
      long fMin=fFocus.optLong("totalMinutes");
      LinearLayout heroF=new LinearLayout(this);heroF.setOrientation(LinearLayout.VERTICAL);heroF.setPadding(dp(18),dp(16),dp(18),dp(16));
      GradientDrawable bgF=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0x3424d190,0x1a74b8ff});bgF.setCornerRadius(dp(20));bgF.setStroke(dp(1),0x755beeb5);heroF.setBackground(bgF);
-     TextView eF=new TextView(this);eF.setText("MOST TIME FOCUSED");eF.setTextSize(10.5f);eF.setLetterSpacing(0.14f);eF.setTextColor(0xff72f2be);eF.setTypeface(NativeUI.font(this,true));
+     TextView eF=new TextView(this);eF.setText("MOST TIME FOCUSED");eF.setTextSize(10.5f);eF.setLetterSpacing(0.14f);eF.setTextColor(0xff34d399);eF.setTypeface(NativeUI.font(this,true));
      TextView nF=new TextView(this);nF.setText(fName);nF.setTextSize(20);nF.setTextColor(INK);nF.setTypeface(NativeUI.font(this,true));nF.setPadding(0,dp(4),0,dp(2));
-     TextView tF=new TextView(this);tF.setText(J.duration(fMin*60000L));tF.setTextSize(30);tF.setTextColor(0xffffffff);tF.setTypeface(NativeUI.font(this,true));
+     TextView tF=new TextView(this);tF.setText(J.duration(fMin*60000L));tF.setTextSize(30);tF.setTextColor(INK);tF.setTypeface(NativeUI.font(this,true));
      TextView mF=new TextView(this);mF.setText(fFocus.optInt("focusScore")+"% focus share · "+fFocus.optInt("streak")+"d streak");mF.setTextSize(12.5f);mF.setTextColor(MUTED);mF.setPadding(0,dp(4),0,0);
      heroF.addView(eF);heroF.addView(nF);heroF.addView(tF);heroF.addView(mF);
      LinearLayout.LayoutParams lpF=new LinearLayout.LayoutParams(-1,-2);lpF.bottomMargin=dp(12);spotHost.addView(heroF,lpF);
@@ -1197,9 +1228,9 @@ public class MainActivity extends Activity {
      String dName=fDist.optString("name","Student")+(fDist.optBoolean("isSelf")?" (You)":"");
      LinearLayout heroD=new LinearLayout(this);heroD.setOrientation(LinearLayout.VERTICAL);heroD.setPadding(dp(18),dp(16),dp(18),dp(16));
      GradientDrawable bgD=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0x34ff6478,0x1effb354});bgD.setCornerRadius(dp(20));bgD.setStroke(dp(1),0x75ff8896);heroD.setBackground(bgD);
-     TextView eD=new TextView(this);eD.setText("MOST DISTRACTED PERSON");eD.setTextSize(10.5f);eD.setLetterSpacing(0.14f);eD.setTextColor(0xffff9aa6);eD.setTypeface(NativeUI.font(this,true));
+     TextView eD=new TextView(this);eD.setText("MOST DISTRACTED PERSON");eD.setTextSize(10.5f);eD.setLetterSpacing(0.14f);eD.setTextColor(0xfffb7185);eD.setTypeface(NativeUI.font(this,true));
      TextView nD=new TextView(this);nD.setText(dName);nD.setTextSize(20);nD.setTextColor(INK);nD.setTypeface(NativeUI.font(this,true));nD.setPadding(0,dp(4),0,dp(2));
-     TextView tD=new TextView(this);tD.setText(J.duration(fDistMin*60000L));tD.setTextSize(30);tD.setTextColor(0xffffffff);tD.setTypeface(NativeUI.font(this,true));
+     TextView tD=new TextView(this);tD.setText(J.duration(fDistMin*60000L));tD.setTextSize(30);tD.setTextColor(INK);tD.setTypeface(NativeUI.font(this,true));
      TextView mD=new TextView(this);mD.setText(fDistMin>0?(fDist.optInt("focusScore")+"% focus share · Needs stronger blocking"):"Zero distractions recorded yet");mD.setTextSize(12.5f);mD.setTextColor(MUTED);mD.setPadding(0,dp(4),0,0);
      heroD.addView(eD);heroD.addView(nD);heroD.addView(tD);heroD.addView(mD);
      spotHost.addView(heroD);
@@ -1273,22 +1304,23 @@ public class MainActivity extends Activity {
 
   note(content,"Organize your workspace by folder.");
   String thLabel="bw".equals(AppAppearance.choice(this))?"Black OLED":"dark".equals(AppAppearance.choice(this))?"Dark":"light".equals(AppAppearance.choice(this))?"Light":"System";
-  View firstFolder=settingsFolderTile("🎨","Appearance & Motion",thLabel+" · Tactile depth · Intro replay","appearance");
+  View firstFolder=settingsFolderTile("appearance","Appearance & Motion",thLabel+" · Tactile depth · Intro replay","appearance");
   firstFolder.setTag("coach_theme");
-  settingsFolderTile("⏱","Study Rhythm & Timers","Batch "+TimetableImporter.batchCode(this)+" · Goal "+J.duration(s.settings().optInt("dailyGoal")*60000L),"study");
-  settingsFolderTile("💮","Focus Stamps & Medals",FocusStamps.earnedCount(s.studied(false))+"/"+FocusStamps.CATALOG.length+" character seals unlocked","stamps");
-  settingsFolderTile("🛡","Blocking, Battery & AI",FocusToolsService.superBatterySaver(this)?"Battery Saver ON":"Live tracking"+" · Guardrails & BYOK","blocking");
-  settingsFolderTile("☁","Account, Sync & Backups",cloud.isGoogleSignedIn()?cloud.googleName():(s.prefs.getBoolean("cloud",false)?"Cloud paired":"Local device · QR pair"),"account");
-  settingsFolderTile("ℹ","Updates & About Me",updateTag.isEmpty()?"ReAura 4.5 · Built by Dhyan Patel":"Update "+updateTag+" ready!","about");
-  TextView about=note(content,"ReAura 4.5 · native Android\nCharacter artwork from your supplied APK.");about.setTextSize(11);about.setGravity(Gravity.CENTER);
+  settingsFolderTile("study","Study Rhythm & Timers","Batch "+TimetableImporter.batchCode(this)+" · Goal "+J.duration(s.settings().optInt("dailyGoal")*60000L),"study");
+  settingsFolderTile("stamps","Focus Stamps & Medals",FocusStamps.earnedCount(s.studied(false))+"/"+FocusStamps.CATALOG.length+" character seals unlocked","stamps");
+  settingsFolderTile("Blocking","Blocking, Battery & AI",FocusToolsService.superBatterySaver(this)?"Battery Saver ON":"Live tracking"+" · Guardrails & BYOK","blocking");
+  settingsFolderTile("cloud","Account, Sync & Backups",cloud.isGoogleSignedIn()?cloud.googleName():(s.prefs.getBoolean("cloud",false)?"Cloud paired":"Local device · QR pair"),"account");
+  settingsFolderTile("about","Updates & About Me",updateTag.isEmpty()?"ReAura 4.6 · Built by Dhyan Patel":"Update "+updateTag+" ready!","about");
+  TextView about=note(content,"ReAura 4.6 · Built by Dhyan Patel");about.setTextSize(11);about.setGravity(Gravity.CENTER);
  }
- View settingsFolderTile(String glyph,String title,String subtitle,String key){
+ View settingsFolderTile(String iconKind,String title,String subtitle,String key){
   LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
   row.setPadding(dp(16),dp(16),dp(16),dp(16));row.setBackground(NativeUI.surface(this,0xffffffff,20));row.setElevation(dp(6));
   LinearLayout.LayoutParams rLp=new LinearLayout.LayoutParams(-1,-2);rLp.bottomMargin=dp(12);content.addView(row,rLp);
   NativeUI.attachPressDepth(row);
-  TextView ico=text(glyph,20,INK);ico.setGravity(Gravity.CENTER);ico.setBackground(NativeUI.wellCard(this,14));
-  row.addView(ico,new LinearLayout.LayoutParams(dp(44),dp(44)));
+  FrameLayout icoBox=new FrameLayout(this);icoBox.setBackground(NativeUI.wellCard(this,14));
+  icoBox.addView(new NativeUI.Icon(this,iconKind,INK),new FrameLayout.LayoutParams(dp(22),dp(22),Gravity.CENTER));
+  row.addView(icoBox,new LinearLayout.LayoutParams(dp(44),dp(44)));
   LinearLayout mid=column();LinearLayout.LayoutParams mLp=new LinearLayout.LayoutParams(0,-2,1f);mLp.leftMargin=dp(14);mLp.rightMargin=dp(8);
   TextView tTitle=text(title,16,INK);tTitle.setTypeface(NativeUI.font(this,true));
   TextView tSub=text(subtitle,13,MUTED);tSub.setPadding(0,dp(3),0,0);
@@ -1347,7 +1379,16 @@ public class MainActivity extends Activity {
       JSONArray assets=rel.optJSONArray("assets");
       if(assets!=null)for(int i=0;i<assets.length();i++){JSONObject a=assets.optJSONObject(i);if(a!=null&&a.optString("name","").endsWith(".apk")){apkUrl=a.optString("browser_download_url",apkUrl);break;}}
       updateTag=tag;updateUrl=apkUrl;updateNotes=rel.optString("body","");
-      runOnUiThread(()->{if(updateBadge!=null){updateBadge.setText("↓ "+tag);updateBadge.setVisibility(View.VISIBLE);}});
+      runOnUiThread(()->{
+       if(updateBadge!=null)updateBadge.setText(tag);
+       if(updatePill!=null){
+        updatePill.setVisibility(View.VISIBLE);
+        if(NativeUI.motion(this)){
+         updatePill.setScaleX(0.78f);updatePill.setScaleY(0.78f);
+         updatePill.animate().scaleX(1f).scaleY(1f).setDuration(380).setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();
+        }
+       }
+      });
      }
     }
     c.disconnect();
