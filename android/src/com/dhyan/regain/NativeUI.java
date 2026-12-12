@@ -125,14 +125,29 @@ final class NativeUI {
  }
  static class Scene extends Drawable {
   final Paint p=new Paint(3);final boolean light,solid,bw;private final Shader[] orbs=new Shader[3];
-  private static final int[] LIGHT={0xffa9d0ff,0xffc2ddff,0xffd4e7ff},DARK={0xff183d68,0xff173052,0xff1d4168},BW={0xff141414,0xff0f0f0f,0xff181818};
+  private Context hostCtx;
+  private static final int[] LIGHT={0xffa9d0ff,0xffc2ddff,0xffd4e7ff},DARK={0xff183d68,0xff173052,0xff1d4168},BW={0xff141414,0xff0f0f0f,0xff181818},AURORA={0xff0f5242,0xff13405c,0xff18634a},SUNSET={0xff5e2818,0xff471e38,0xff703f19};
   private float cachedW=-1,cachedH,cachedBlur;
   Scene(){this(false,false,false);}Scene(boolean light){this(light,false,false);}Scene(boolean light,boolean solid){this(light,solid,false);}Scene(boolean light,boolean solid,boolean bw){this.light=light;this.solid=solid;this.bw=bw;}
+  Scene(Context c){this(AppAppearance.light(c),AppAppearance.reduceTransparency(c),AppAppearance.bw(c));this.hostCtx=c;}
   public void draw(Canvas c){Rect b=getBounds();c.save();c.translate(b.left,b.top);paint(c,b.width(),b.height(),0);c.restore();}
   void paint(Canvas c,float w,float h,float blur){
-   int[] colors=bw?BW:light?LIGHT:DARK;
-   p.setColor(bw?0xff000000:light?0xffeff5ff:0xff0a1424);c.drawRect(0,0,w,h,p);
-   if(solid||bw||w<=0||h<=0)return;
+   String preset=hostCtx==null?"none":AppAppearance.bgPreset(hostCtx);
+   Bitmap bmp=hostCtx==null?null:AppAppearance.bgBitmap(hostCtx);
+   if(bmp!=null&&w>0&&h>0){
+    float sc=Math.max(w/bmp.getWidth(),h/bmp.getHeight());
+    float dx=(w-bmp.getWidth()*sc)*.5f,dy=(h-bmp.getHeight()*sc)*.5f;
+    Matrix m=new Matrix();m.setScale(sc,sc);m.postTranslate(dx,dy);
+    c.drawBitmap(bmp,m,p);
+    int dimAlpha=Math.round((AppAppearance.bgDim(hostCtx)/100f)*255f);
+    p.setColor(Color.argb(dimAlpha,light?245:0,light?247:0,light?252:0));
+    c.drawRect(0,0,w,h,p);
+    return;
+   }
+   boolean aurora="aurora".equals(preset),sunset="sunset".equals(preset);
+   int[] colors=aurora?AURORA:sunset?SUNSET:bw?BW:light?LIGHT:DARK;
+   p.setColor(aurora?0xff020d0b:sunset?0xff0f0908:bw?0xff000000:light?0xffeff5ff:0xff0a1424);c.drawRect(0,0,w,h,p);
+   if(solid||(bw&&!aurora&&!sunset)||w<=0||h<=0)return;
    boolean update=blur>0&&(w!=cachedW||h!=cachedH||blur!=cachedBlur);
    orb(c,0,w*.99f,h*.19f,w*.68f,blur,colors[0],update);
    orb(c,1,w*.11f,h*.91f,w*.72f,blur,colors[1],update);

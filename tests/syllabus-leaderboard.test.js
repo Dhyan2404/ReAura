@@ -16,6 +16,7 @@ import {
 import { buildLeaderboardData, pickSpotlightUsers, leaderboardHTML } from '../shared/leaderboard-ui.js';
 import { photoStampJournalHTML, studyDayQuote, addPhotoStamp, getDayPhotoStamps, removePhotoStamp } from '../shared/stamps-ui.js';
 import { mergeLeaderboardEntries, publishAndFetchGlobalLeaderboard } from '../shared/global-leaderboard-service.js';
+import { BG_PRESETS, getBgState, setBgPreset, setBgDim, wallpaperPickerHTML } from '../shared/bg-wallpaper.js';
 import { loadToolsState, saveToolsState, daysUntilExam, defaultToolsState } from '../shared/todo-ai-ui.js';
 import { generateJeeTestPaper, evaluateJeeTest } from '../shared/jee-question-bank.js';
 import { extractBatchesFromText, parseOfflineTimetableText } from '../shared/timetable-pdf.js';
@@ -224,4 +225,20 @@ test('non-Google global leaderboard merges ntfy.sh + textdb.dev records cleanly 
   assert.equal(postedTextDb, 1);
   assert.equal(res.users.length, 3);
   assert.equal(res.users[0].name, 'Kavya');
+});
+
+test('bg-wallpaper manages default presets, custom background dim, and picker HTML', () => {
+  const mem = new Map();
+  globalThis.localStorage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
+  assert.ok(BG_PRESETS.some(p => p.id === 'titanium'));
+  assert.ok(BG_PRESETS.some(p => p.id === 'liquid'));
+  setBgPreset('titanium');
+  assert.equal(setBgDim(60), 60);
+  const st = getBgState();
+  assert.equal(st.preset, 'titanium');
+  assert.equal(st.dim, 60);
+  const html = wallpaperPickerHTML();
+  assert.ok(html.includes('Black Titanium'));
+  assert.ok(html.includes('Obsidian Liquid'));
+  assert.ok(html.includes('+ Custom Photo'));
 });

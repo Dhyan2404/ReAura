@@ -75,7 +75,7 @@ final class LiquidSurface extends Drawable {
    ox=location[0]-rootLocation[0]+bounds.left;oy=location[1]-rootLocation[1]+bounds.top;
    sw=Math.max(1,root.getWidth());sh=Math.max(1,root.getHeight());
   }
-  if(kind!=CONTROL&&Build.VERSION.SDK_INT>=33&&canvas.isHardwareAccelerated()&&!shaderFailed){
+  if(kind!=CONTROL&&"none".equals(AppAppearance.bgPreset(context))&&Build.VERSION.SDK_INT>=33&&canvas.isHardwareAccelerated()&&!shaderFailed){
    try{
     if(shader==null)shader=Api33.create();
     Api33.draw(shader,canvas,fill,box,corner,ox,oy,sw,sh,tint,alpha,light,bw,density,kind,backdrop,sampleX,sampleY,blur);
