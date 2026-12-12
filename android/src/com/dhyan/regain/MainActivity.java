@@ -2,7 +2,7 @@ package com.dhyan.regain.v4;
 import android.app.*;import android.appwidget.*;import android.content.*;import android.content.pm.*;import android.graphics.*;import android.graphics.drawable.*;import android.net.*;import android.os.*;import android.provider.Settings;import android.text.*;import android.view.*;import android.widget.*;import org.json.*;import java.util.*;import java.io.*;import java.util.concurrent.*;
 /** Native Android Views throughout. No HTML, WebView, JS bridge or embedded browser. */
 public class MainActivity extends Activity {
- public static volatile boolean visible=false;private NativeStore s;private NativeEngine engine;private NativeCloud cloud;private LinearLayout root,content;private GlassDock nav;private LinearLayout dockStack;private SessionMiniPlayer miniPlayer;private boolean compactDock;private int dockTravel;private TextView shellTitle;private String shellAppearance="";private ScrollView scroll;private String page="Today",mode="countdown",planTab="schedule",todoFilter="all",todoSearch="",activityTab="overview",sylClassFilter="all",sylSubjectFilter="all",sylStatusFilter="all",expandedChapterId="",testSubTab="lab",testMode="main",testClass="all",testDiff="main",testLang="en",runSub="Physics",runSec="all";
+ public static volatile boolean visible=false;private NativeStore s;private NativeEngine engine;private NativeCloud cloud;private LinearLayout root,content;private GlassDock nav;private LinearLayout dockStack;private SessionMiniPlayer miniPlayer;private boolean compactDock;private int dockTravel;private TextView shellTitle;private String shellAppearance="";private ScrollView scroll;private String page="Today",mode="countdown",planTab="schedule",todoFilter="all",todoSearch="",activityTab="overview",settingsFolder="",sylClassFilter="all",sylSubjectFilter="all",sylStatusFilter="all",expandedChapterId="",testSubTab="lab",testMode="main",testClass="all",testDiff="main",testLang="en",runSub="Physics",runSec="all";
  private int testCount=30,testDur=60,pctPyq=25,pctRef=30,pctConcept=15,pctNew=30,runQIdx=0,testSwitchWarnings=0;
  private long testEndMs=0;
  private final Set<String> testSubs=new LinkedHashSet<>(Arrays.asList("Physics","Chemistry","Maths")),testBranches=new LinkedHashSet<>(),testChapterIds=new LinkedHashSet<>(),testSubtopicIds=new LinkedHashSet<>(),runVisited=new HashSet<>(),runMarked=new HashSet<>();
@@ -68,11 +68,12 @@ public class MainActivity extends Activity {
  TextView text(String label,int size,int color){TextView t=new TextView(this);t.setText(label);t.setTextSize(size);t.setTextColor(color);t.setFontFeatureSettings("tnum");t.setIncludeFontPadding(false);t.setTypeface(NativeUI.font(this,false));return t;}
  TextView heading(LinearLayout parent,String title){TextView t=text(title,20,INK);t.setTypeface(NativeUI.font(this,true));if(Build.VERSION.SDK_INT>=28)t.setAccessibilityHeading(true);t.setPadding(0,dp(2),0,dp(12));parent.addView(t);return t;}
  TextView note(LinearLayout parent,String label){TextView t=text(label,14,MUTED);t.setLineSpacing(dp(3),1);t.setPadding(0,dp(4),0,dp(10));parent.addView(t);return t;}
- LinearLayout card(){LinearLayout l=column();l.setPadding(dp(16),dp(16),dp(16),dp(16));l.setBackground(NativeUI.surface(this,0xffffffff,22));l.setElevation(0);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(16);content.addView(l,lp);return l;}
+ LinearLayout card(){LinearLayout l=column();l.setPadding(dp(16),dp(16),dp(16),dp(16));l.setBackground(NativeUI.surface(this,0xffffffff,22));l.setElevation(dp(6));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(16);content.addView(l,lp);return l;}
  Button button(LinearLayout parent,String label,Work action,boolean primary){
   Button b=new Button(this);b.setAllCaps(false);b.setSingleLine(false);b.setMaxLines(4);b.setText(label);b.setTextSize(primary?16:14);b.setTypeface(NativeUI.font(this,primary));
   boolean destructive=label.startsWith("Delete")||label.startsWith("Remove")||label.startsWith("Sign out");b.setTextColor(NativeUI.buttonInk(this,destructive?(AppAppearance.light(this)?0xffad2445:0xffffa6bc):primary?(AppAppearance.bw(this)?0xff000000:AppAppearance.light(this)?0xffffffff:0xff10243c):INK));b.setGravity(primary?17:android.view.Gravity.CENTER_VERTICAL|android.view.Gravity.LEFT);
   b.setMinHeight(dp(50));b.setMinimumHeight(dp(50));b.setPadding(dp(16),dp(10),dp(16),dp(10));b.setBackground(NativeUI.liquidButton(this,primary&&!destructive));b.setStateListAnimator(null);
+  NativeUI.attachPressDepth(b);
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(primary?12:6);parent.addView(b,lp);b.setOnClickListener(v->{v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);act(action);});return b;
  }
  Button chip(LinearLayout parent,String label,Work action){Button b=button(parent,label,action,false);b.setGravity(17);b.setTextSize(12);return b;}
@@ -105,7 +106,7 @@ public class MainActivity extends Activity {
   scroll=new DockScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);scroll.setOnScrollChangeListener((v,x,y,ox,oy)->{refreshTileOptics();nav.refreshBackdrop();onDockScroll(y,oy);});
   content=column();content.setPadding(dp(20),dp(4),dp(20),dp(20));scroll.addView(content);
   FrameLayout stage=new FrameLayout(this);stage.addView(scroll,new FrameLayout.LayoutParams(width>=680?dp(Math.min(width,1040)):-1,-1,Gravity.TOP|Gravity.CENTER_HORIZONTAL));root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
-  nav=new GlassDock(this,name->{compactDock=false;dockTravel=0;page=name;render();});nav.sample(content);
+  nav=new GlassDock(this,name->{compactDock=false;dockTravel=0;if("Settings".equals(name)&&"Settings".equals(page))settingsFolder="";page=name;render();});nav.sample(content);
   dockStack=column();
   miniPlayer=new SessionMiniPlayer(this,()->{compactDock=false;dockTravel=0;page="Today";pageScroll.put("Today",0);if("Today".equals(renderedPage))scroll.scrollTo(0,0);render();},()->act(()->{engine.toggle();updateDockTimer(s.timer());}),()->setCompactDock(false));
   LinearLayout.LayoutParams miniLp=new LinearLayout.LayoutParams(-1,-2);miniLp.bottomMargin=dp(7);dockStack.addView(miniPlayer,miniLp);dockStack.addView(nav,new LinearLayout.LayoutParams(-1,-2));
@@ -113,7 +114,18 @@ public class MainActivity extends Activity {
   dockStack.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{int bottom=b-t+dp(22);if(!compactDock&&scroll.getPaddingBottom()!=bottom)scroll.setPadding(0,0,0,bottom);});
   }else{content.animate().cancel();content.setAlpha(1);content.setTranslationX(0);content.removeAllViews();}
   shellTitle.setText(page.equals("Today")?getString(R.string.app_name):page);nav.select(page);updateDockTimer(s.timer());
-  if("Blocking".equals(page))blocking();else if("Planner".equals(page))planner();else if("Activity".equals(page))activity();else if("Settings".equals(page))settings();else today();root.requestApplyInsets();final int restore=pageScroll.containsKey(page)?pageScroll.get(page):0;final long generation=renderGeneration;scroll.post(()->{if(generation==renderGeneration){scroll.scrollTo(0,restore);refreshTileOptics();nav.refreshBackdrop();}});renderedPage=page;uiSignature=signature();NativeUI.slideTab(content,slide,()->{refreshTileOptics();nav.refreshBackdrop();});
+  if("Blocking".equals(page))blocking();else if("Planner".equals(page))planner();else if("Activity".equals(page))activity();else if("Settings".equals(page))settings();else today();root.requestApplyInsets();animateCardCascade();final int restore=pageScroll.containsKey(page)?pageScroll.get(page):0;final long generation=renderGeneration;scroll.post(()->{if(generation==renderGeneration){scroll.scrollTo(0,restore);refreshTileOptics();nav.refreshBackdrop();}});renderedPage=page;uiSignature=signature();NativeUI.slideTab(content,slide,()->{refreshTileOptics();nav.refreshBackdrop();});
+ }
+ void animateCardCascade(){
+  if(content==null||!NativeUI.motion(this))return;
+  int max=Math.min(7,content.getChildCount());
+  for(int i=0;i<max;i++){
+   View child=content.getChildAt(i);
+   child.setAlpha(0.25f);child.setTranslationY(dp(14));child.setScaleX(0.97f);child.setScaleY(0.97f);
+   child.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+    .setStartDelay(i*38L).setDuration(290)
+    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.3f)).start();
+  }
  }
 
  private boolean musicDock(){return getSharedPreferences("appearance",0).getBoolean("musicDock",true);}
@@ -187,7 +199,9 @@ public class MainActivity extends Activity {
   checklist();
   if(getResources().getConfiguration().screenWidthDp>=600&&getResources().getConfiguration().fontScale<1.3f)pairTodayCards(timerCard,(View)content.getChildAt(content.getChildCount()-1));
   content.removeView(monitor);content.addView(monitor);
-  LinearLayout extras=card();heading(extras,"Find your rhythm");LinearLayout extraRow=pair(extras);chip(half(extraRow,false),"Focus medals",this::medals);chip(half(extraRow,true),"Ambient sounds",this::sounds);LinearLayout extraRow2=pair(extras);chip(half(extraRow2,false),"Log Lecture ✓",()->lectureLogDialog(null));chip(half(extraRow2,true),"Leaderboard",()->{activityTab="leaderboard";page="Activity";render();});button(extras,"Add your home-screen widget",this::pinWidget,false);
+  LinearLayout stampStrip=FocusStamps.todayStrip(this,s,s.studied(true),s.studied(false),this::showStampsDialog);
+  LinearLayout.LayoutParams stLp=new LinearLayout.LayoutParams(-1,-2);stLp.bottomMargin=dp(16);content.addView(stampStrip,stLp);
+  LinearLayout extras=card();heading(extras,"Find your rhythm");LinearLayout extraRow=pair(extras);chip(half(extraRow,false),"Focus stamps",this::showStampsDialog);chip(half(extraRow,true),"Ambient sounds",this::sounds);LinearLayout extraRow2=pair(extras);chip(half(extraRow2,false),"Focus medals",this::medals);chip(half(extraRow2,true),"Leaderboard",()->{activityTab="leaderboard";page="Activity";render();});button(extras,"Add your home-screen widget",this::pinWidget,false);
   if(s.prefs.getBoolean("legacyHistory",false)){LinearLayout migration=card();heading(migration,"Bring your history");note(migration,"Pair a connected device or import your previous backup.");button(migration,"Backup & device controls",()->{page="Settings";render();},true);}
  }
  void testsTab(){
@@ -1212,35 +1226,82 @@ public class MainActivity extends Activity {
  void appCategories(){loadAppPicker(false,false,Collections.emptySet(),"App categories",null,entry->classify(entry.id,entry.label));}
  void classify(String app,String label){String[] categories={"study","productive","distraction","communication","neutral","unknown"};String[] names={"Study","Productive","Distracting","Communication","Neutral","Unclassified"};String current=engine.category(app,"unknown");int selected=5;for(int i=0;i<categories.length;i++)if(categories[i].equals(current))selected=i;final int[] choice={selected};builder().setTitle(label).setSingleChoiceItems(names,selected,(d,n)->choice[0]=n).setNegativeButton("Cancel",null).setPositiveButton("Save category",(d,n)->act(()->{s.put("classification_"+Integer.toHexString(app.hashCode()),J.o("type","classification","app",app,"category",categories[choice[0]],"reason","Your manual correction","manual",true,"ai",false));render();})).show();}
  void settings(){
-  LinearLayout appearance=card();appearance.setTag("coach_theme");heading(appearance,"Appearance");appearance.addView(new AppearancePicker(this,this::render));note(appearance,"Light, Dark, Black & White, or System theme.");
-  String tr=AppAppearance.transitionStyle(this);
-  actionRow(appearance,"Page transition","spring".equals(tr)?"Spring slide":"fade".equals(tr)?"Fade scale":"Instant (off)",()->{String[] opts={"Spring slide","Fade scale","Instant (off)"},vals={"spring","fade","none"};int cur=Arrays.asList(vals).indexOf(tr);if(cur<0)cur=0;builder().setTitle("Page transition").setSingleChoiceItems(opts,cur,(d,n)->{AppAppearance.setTransitionStyle(this,vals[n]);d.dismiss();render();}).show();});
-  switcher(appearance,"Animations",getSharedPreferences("appearance",0).getBoolean("animations",true),on->{getSharedPreferences("appearance",0).edit().putBoolean("animations",on).apply();if(!on)nav.finishMotion();render();});switcher(appearance,"Reduce transparency",AppAppearance.reduceTransparency(this),on->{getSharedPreferences("appearance",0).edit().putBoolean("reduceTransparency",on).apply();render();});glassBlurSetting(appearance);switcher(appearance,"Apple-style timer dock",musicDock(),on->{getSharedPreferences("appearance",0).edit().putBoolean("musicDock",on).apply();setCompactDock(false);updateDockTimer(s.timer());});note(appearance,"Active sessions sit above the tabs. Scroll down to keep only the timer and a tabs button.");
-  button(appearance,"Replay welcome transition (Hello · नमस्ते)",()->{page="Today";render();showHelloIntro(null);},false);
-  LinearLayout rhythm=card();heading(rhythm,"Study rhythm");JSONObject settings=s.settings();
-  actionRow(rhythm,"Schedule clock",AppAppearance.is24h(this)?"24-hour (00:00–23:59)":"12-hour (AM/PM)",()->{AppAppearance.setTimeFormat24h(this,!AppAppearance.is24h(this));render();});
-  actionRow(rhythm,"Timetable batch",TimetableImporter.batchCode(this),()->textDialog("Timetable batch code",TimetableImporter.batchCode(this),30,code->{TimetableImporter.setBatchCode(this,code);render();}));
-  String[] keys={"dailyGoal","focusMinutes","breakMinutes","longBreakMinutes"},labels={"Daily goal","Focus duration","Short break","Long break"};
-  for(int i=0;i<keys.length;i++){String key=keys[i],label=labels[i];actionRow(rhythm,label,J.duration(settings.optInt(key)*60000L),()->durationDialog(label,s.settings().optInt(key),false,n->{JSONObject latest=s.settings();J.set(latest,key,n);s.put("settings_profile",latest);render();}));}
-  divider(rhythm);switcher(rhythm,"Show chapter & source during JEE tests",settings.optBoolean("showTestChapterTag",true),on->{JSONObject latest=s.settings();J.set(latest,"showTestChapterTag",on);s.put("settings_profile",latest);});switcher(rhythm,"Start the next Pomodoro automatically",settings.optBoolean("autoNextRound"),on->{JSONObject latest=s.settings();J.set(latest,"autoNextRound",on);s.put("settings_profile",latest);});policySwitch(rhythm,"Strict focus · no early finish","strictDefault");policySwitch(rhythm,"Show floating timer","overlay");
-  if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)actionRow(rhythm,"Enable timer notifications","Keep timer controls after hiding the overlay",()->requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},81));
-  if(getResources().getConfiguration().screenWidthDp>=600&&getResources().getConfiguration().fontScale<1.3f)pairTodayCards(appearance,rhythm);
-  accountCard();
-  LinearLayout awareness=card();heading(awareness,"Awareness & permissions");
-  switcher(awareness,"Super Battery Saver",FocusToolsService.superBatterySaver(this),on->{s.prefs.edit().putBoolean("superBatterySaver",on).apply();if(on){ReminderReceiver.schedule(this);FocusToolsService.stop(this);toast("Super Battery Saver on · 0% background drain.");}else{FocusToolsService.ensure(this);toast("Background tracking & sync resumed.");}render();});
-  note(awareness,"Stops all background services, polling, and sync when closed. Running timers move to cloud + system alarm and compute the exact time difference when you reopen ReAura.");
-  policySwitch(awareness,"Activity tracking","tracking");policySwitch(awareness,"AI app classification","aiEnabled");
-  actionRow(awareness,"BYOK · Gemini AI key",ActivityMonitor.configured(this)?"Personal key saved (0 billing)":"Tap to add free key (BYOK)",this::aiDialog);
-  actionRow(awareness,"Phone permissions",(blockingEnabled()?"Blocking ready":"Blocking needs permission")+" · "+(UsageReader.allowed(this)?"Usage ready":"Usage needs permission"),this::permissionSheet);
-  LinearLayout backup=card();heading(backup,"History & privacy");
-  actionRow(backup,"Export backup","Save goals, history and preferences",()->startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"ReAura-"+J.day(SyncClock.now())+".json"),41));
-  actionRow(backup,"Import backup","Restore a previous ReAura, Stillpoint or Dhyan export",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE),42));
-  note(backup,"Your AI key is encrypted on this phone and excluded from backups. App classification uses app identity, not messages or screenshots.");
-  LinearLayout aboutMe=card();heading(aboutMe,"About Me");
-  note(aboutMe,"Built by Dhyan Patel");
-  actionRow(aboutMe,"Instagram","@dhyan._patel_",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://instagram.com/dhyan._patel_"))));
-  actionRow(aboutMe,"GitHub","github.com/Dhyan2404/ReAura",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/Dhyan2404/ReAura"))));
-  TextView about=note(content,"ReAura 4.4 · native Android\nCharacter artwork from your supplied APK.");about.setTextSize(11);about.setGravity(Gravity.CENTER);
+  if(!settingsFolder.isEmpty()){
+   Button back=button(content,"← All Settings Folders",()->{settingsFolder="";render();},false);
+   LinearLayout.LayoutParams bLp=(LinearLayout.LayoutParams)back.getLayoutParams();bLp.topMargin=0;bLp.bottomMargin=dp(12);
+   if("appearance".equals(settingsFolder)){
+    LinearLayout appearance=card();appearance.setTag("coach_theme");heading(appearance,"Appearance & Motion");appearance.addView(new AppearancePicker(this,this::render));note(appearance,"Black & White OLED (Default), Dark, Light, or System theme.");
+    String tr=AppAppearance.transitionStyle(this);
+    actionRow(appearance,"Page transition","spring".equals(tr)?"Spring slide":"fade".equals(tr)?"Fade scale":"Instant (off)",()->{String[] opts={"Spring slide","Fade scale","Instant (off)"},vals={"spring","fade","none"};int cur=Arrays.asList(vals).indexOf(tr);if(cur<0)cur=0;builder().setTitle("Page transition").setSingleChoiceItems(opts,cur,(d,n)->{AppAppearance.setTransitionStyle(this,vals[n]);d.dismiss();render();}).show();});
+    switcher(appearance,"Animations",getSharedPreferences("appearance",0).getBoolean("animations",true),on->{getSharedPreferences("appearance",0).edit().putBoolean("animations",on).apply();if(!on)nav.finishMotion();render();});switcher(appearance,"Reduce transparency",AppAppearance.reduceTransparency(this),on->{getSharedPreferences("appearance",0).edit().putBoolean("reduceTransparency",on).apply();render();});glassBlurSetting(appearance);switcher(appearance,"Apple-style timer dock",musicDock(),on->{getSharedPreferences("appearance",0).edit().putBoolean("musicDock",on).apply();setCompactDock(false);updateDockTimer(s.timer());});
+    button(appearance,"Replay welcome transition (Hello · नमस्ते)",()->{page="Today";settingsFolder="";render();showHelloIntro(null);},false);
+   }else if("study".equals(settingsFolder)){
+    LinearLayout rhythm=card();heading(rhythm,"Study Rhythm & Timers");JSONObject settings=s.settings();
+    actionRow(rhythm,"Schedule clock",AppAppearance.is24h(this)?"24-hour (00:00–23:59)":"12-hour (AM/PM)",()->{AppAppearance.setTimeFormat24h(this,!AppAppearance.is24h(this));render();});
+    actionRow(rhythm,"Timetable batch",TimetableImporter.batchCode(this),()->textDialog("Timetable batch code",TimetableImporter.batchCode(this),30,code->{TimetableImporter.setBatchCode(this,code);render();}));
+    String[] keys={"dailyGoal","focusMinutes","breakMinutes","longBreakMinutes"},labels={"Daily goal","Focus duration","Short break","Long break"};
+    for(int i=0;i<keys.length;i++){String key=keys[i],label=labels[i];actionRow(rhythm,label,J.duration(settings.optInt(key)*60000L),()->durationDialog(label,s.settings().optInt(key),false,n->{JSONObject latest=s.settings();J.set(latest,key,n);s.put("settings_profile",latest);render();}));}
+    divider(rhythm);switcher(rhythm,"Show chapter & source during JEE tests",settings.optBoolean("showTestChapterTag",true),on->{JSONObject latest=s.settings();J.set(latest,"showTestChapterTag",on);s.put("settings_profile",latest);});switcher(rhythm,"Start the next Pomodoro automatically",settings.optBoolean("autoNextRound"),on->{JSONObject latest=s.settings();J.set(latest,"autoNextRound",on);s.put("settings_profile",latest);});policySwitch(rhythm,"Strict focus · no early finish","strictDefault");policySwitch(rhythm,"Show floating timer","overlay");
+    if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)actionRow(rhythm,"Enable timer notifications","Keep timer controls after hiding the overlay",()->requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},81));
+   }else if("stamps".equals(settingsFolder)){
+    LinearLayout stampCard=card();heading(stampCard,"Regain Study Passport & Stamps");
+    note(stampCard,"Collect character stamps by reaching study hours or stamping your daily check-in.");
+    LinearLayout stripWrap=column();FocusStamps.populatePassport(this,stripWrap,s,s.studied(false));stampCard.addView(stripWrap);
+    button(stampCard,"Open Focus Medals (20 milestones)",this::medals,false);
+   }else if("blocking".equals(settingsFolder)){
+    LinearLayout awareness=card();heading(awareness,"Blocking, Battery Saver & AI");
+    switcher(awareness,"Super Battery Saver",FocusToolsService.superBatterySaver(this),on->{s.prefs.edit().putBoolean("superBatterySaver",on).apply();if(on){ReminderReceiver.schedule(this);FocusToolsService.stop(this);toast("Super Battery Saver on · 0% background drain.");}else{FocusToolsService.ensure(this);toast("Background tracking & sync resumed.");}render();});
+    note(awareness,"Stops background services & polling when closed. Running timers stay accurate via cloud + system alarm.");
+    policySwitch(awareness,"Activity tracking","tracking");policySwitch(awareness,"AI app classification","aiEnabled");
+    actionRow(awareness,"BYOK · Gemini AI key",ActivityMonitor.configured(this)?"Personal key saved (0 billing)":"Tap to add free key (BYOK)",this::aiDialog);
+    actionRow(awareness,"Phone permissions",(blockingEnabled()?"Blocking ready":"Blocking needs permission")+" · "+(UsageReader.allowed(this)?"Usage ready":"Usage needs permission"),this::permissionSheet);
+   }else if("account".equals(settingsFolder)){
+    accountCard();
+    LinearLayout backup=card();heading(backup,"Backup & Privacy");
+    actionRow(backup,"Export backup","Save goals, history and preferences",()->startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"ReAura-"+J.day(SyncClock.now())+".json"),41));
+    actionRow(backup,"Import backup","Restore a previous ReAura export",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE),42));
+    note(backup,"Your AI key is encrypted on this phone and excluded from backups.");
+   }else if("about".equals(settingsFolder)){
+    LinearLayout aboutMe=card();heading(aboutMe,"Updates & About Me");
+    if(!updateTag.isEmpty())button(aboutMe,"Install Update "+updateTag,this::showUpdateDialog,true);
+    note(aboutMe,"Built by Dhyan Patel");
+    actionRow(aboutMe,"Instagram","@dhyan._patel_",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://instagram.com/dhyan._patel_"))));
+    actionRow(aboutMe,"GitHub","github.com/Dhyan2404/ReAura",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/Dhyan2404/ReAura"))));
+   }
+   return;
+  }
+
+  note(content,"Organize your workspace by folder.");
+  String thLabel="bw".equals(AppAppearance.choice(this))?"Black OLED":"dark".equals(AppAppearance.choice(this))?"Dark":"light".equals(AppAppearance.choice(this))?"Light":"System";
+  View firstFolder=settingsFolderTile("🎨","Appearance & Motion",thLabel+" · Tactile depth · Intro replay","appearance");
+  firstFolder.setTag("coach_theme");
+  settingsFolderTile("⏱","Study Rhythm & Timers","Batch "+TimetableImporter.batchCode(this)+" · Goal "+J.duration(s.settings().optInt("dailyGoal")*60000L),"study");
+  settingsFolderTile("💮","Focus Stamps & Medals",FocusStamps.earnedCount(s.studied(false))+"/"+FocusStamps.CATALOG.length+" character seals unlocked","stamps");
+  settingsFolderTile("🛡","Blocking, Battery & AI",FocusToolsService.superBatterySaver(this)?"Battery Saver ON":"Live tracking"+" · Guardrails & BYOK","blocking");
+  settingsFolderTile("☁","Account, Sync & Backups",cloud.isGoogleSignedIn()?cloud.googleName():(s.prefs.getBoolean("cloud",false)?"Cloud paired":"Local device · QR pair"),"account");
+  settingsFolderTile("ℹ","Updates & About Me",updateTag.isEmpty()?"ReAura 4.5 · Built by Dhyan Patel":"Update "+updateTag+" ready!","about");
+  TextView about=note(content,"ReAura 4.5 · native Android\nCharacter artwork from your supplied APK.");about.setTextSize(11);about.setGravity(Gravity.CENTER);
+ }
+ View settingsFolderTile(String glyph,String title,String subtitle,String key){
+  LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
+  row.setPadding(dp(16),dp(16),dp(16),dp(16));row.setBackground(NativeUI.surface(this,0xffffffff,20));row.setElevation(dp(6));
+  LinearLayout.LayoutParams rLp=new LinearLayout.LayoutParams(-1,-2);rLp.bottomMargin=dp(12);content.addView(row,rLp);
+  NativeUI.attachPressDepth(row);
+  TextView ico=text(glyph,20,INK);ico.setGravity(Gravity.CENTER);ico.setBackground(NativeUI.wellCard(this,14));
+  row.addView(ico,new LinearLayout.LayoutParams(dp(44),dp(44)));
+  LinearLayout mid=column();LinearLayout.LayoutParams mLp=new LinearLayout.LayoutParams(0,-2,1f);mLp.leftMargin=dp(14);mLp.rightMargin=dp(8);
+  TextView tTitle=text(title,16,INK);tTitle.setTypeface(NativeUI.font(this,true));
+  TextView tSub=text(subtitle,13,MUTED);tSub.setPadding(0,dp(3),0,0);
+  mid.addView(tTitle);mid.addView(tSub);row.addView(mid,mLp);
+  TextView chev=text("›",22,MUTED);row.addView(chev);
+  row.setOnClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);settingsFolder=key;render();});
+  return row;
+ }
+ void showStampsDialog(){
+  LinearLayout box=column();
+  note(box,"Collect Regain focus stamps by building study hours and daily check-ins. Tap any unlocked stamp to play its slam animation!");
+  FocusStamps.populatePassport(this,box,s,s.studied(false));
+  showInfo("Regain Focus Stamps",box);
  }
  void accountCard(){
  LinearLayout account=card();heading(account,"Your ReAura space");
@@ -1312,7 +1373,7 @@ public class MainActivity extends Activity {
    else if(step==1){page="Blocking";tag="coach_blocking";}
    else if(step==2){page="Planner";planTab="syllabus";tag="coach_syllabus";}
    else if(step==3){page="Activity";activityTab="leaderboard";tag="coach_leaderboard";}
-   else if(step==4){page="Settings";tag="coach_theme";}
+   else if(step==4){page="Settings";settingsFolder="";tag="coach_theme";}
    render();
    View target=content.findViewWithTag(tag);
    if(target!=null&&scroll!=null){
@@ -1375,7 +1436,7 @@ public class MainActivity extends Activity {
  button(box,"Paste companion QR data",()->textDialog("Companion QR data","",this::reviewEnrollment),false);
  button(box,"Database · "+cloud.database(),()->textDialog("Database ID",cloud.database(),db->{if(!db.matches("[a-z][a-z0-9-]{2,62}|\\(default\\)"))throw new IllegalArgumentException("Invalid database ID.");if(!db.equals(cloud.database()))network(()->{cloud.changeDatabase(db);return "Database changed. Pair to restore that space.";});}),false);
  button(box,"Recover a previous pairing",()->textDialog("Pairing code or QR text","",value->network(()->{cloud.join(value);return "Connected. Your data is syncing.";})),false);showInfo("Connection options",box);}
- @Override public void onBackPressed(){if(!"Today".equals(page)){page="Today";render();}else super.onBackPressed();}
+ @Override public void onBackPressed(){if("Settings".equals(page)&&!settingsFolder.isEmpty()){settingsFolder="";render();}else if(!"Today".equals(page)){page="Today";render();}else super.onBackPressed();}
  interface Result{String run()throws Exception;}
  void network(Result task){toast("Connecting…");io.execute(()->{try{String value=task.run();runOnUiThread(()->{EditText result=new EditText(this);result.setText(value);result.setTextColor(INK);result.setTextIsSelectable(true);builder().setTitle("Device connection").setView(result).setPositiveButton("Done",(d,n)->render()).setNeutralButton("Copy",(d,n)->((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Dhyan",value))).show();});}catch(Exception e){runOnUiThread(()->toast(e.getMessage()));}});}
  void devices(){io.execute(()->{try{JSONArray devices=cloud.devices();runOnUiThread(()->{LinearLayout box=column();for(int i=0;i<devices.length();i++){JSONObject d=devices.optJSONObject(i);String uid=d.optString("uid");boolean current=uid.equals(s.prefs.getString("nativeUid",""));note(box,d.optString("label","Device")+(current?" · this phone":"")+(d.optBoolean("revoked")?" · removed":""));if(current)button(box,"Name this phone",()->textDialog("Device name",d.optString("label","My phone"),name->network(()->{cloud.rename(name);return "Phone name updated.";})),false);if(!current&&!d.optBoolean("revoked"))button(box,"Remove "+d.optString("label","device"),()->builder().setTitle("Remove this device?").setMessage("It will lose access to this shared space. A new invitation can reconnect it.").setNegativeButton("Cancel",null).setPositiveButton("Remove",(a,b)->network(()->{cloud.revoke(uid);return "Device removed.";})).show(),false);}showInfo("Connected devices",box);});}catch(Exception e){runOnUiThread(()->toast(e.getMessage()));}});}

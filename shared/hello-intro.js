@@ -47,9 +47,9 @@ const COACH_STEPS = [
   },
   {
     eyebrow: '5 / 5 · SYSTEM THEME & REPLAY',
-    body: 'Switch between System, Dark, Light, or Black & White contrast paired with Liquid Glass frost — and replay this guide anytime here.',
+    body: 'Switch between System, Dark, Light, or Black OLED themes inside Settings Folders — and replay this guide anytime here.',
     navHash: ['settings', 'settings'],
-    findTarget: () => document.querySelector('#main .theme-pills')?.closest('.card') || document.querySelector('#main #preferences')?.closest('.card') || document.querySelector('#main .card')
+    findTarget: () => document.querySelector('#main [data-folder="appearance"], #main .theme-pills')?.closest('.card, button') || document.querySelector('#main .card')
   }
 ];
 

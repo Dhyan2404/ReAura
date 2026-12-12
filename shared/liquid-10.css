@@ -35,3 +35,173 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}button:di
 [data-theme=light] .btn.secondary,[data-theme=light] .text-button,[data-theme=light] .icon-btn{background:linear-gradient(135deg,#edf2ffb8,#dbe5f47a)!important;border-color:#8398bd55!important;box-shadow:inset 0 1px 0 #fff!important}
 #connection[data-tone=quiet]:before{background:#94a0b5;box-shadow:none}#connection[data-tone=pending]:before{background:#e7bd73;box-shadow:none}#connection[data-tone=warn]:before{background:#e6a2ac;box-shadow:none}
 .setting-line:has(input:disabled){opacity:.65}.setting-line input:disabled{cursor:not-allowed}
+
+
+/* Tactile 3D Depth, Black OLED Default Palette, Settings Folders & Regain Focus Stamps */
+@keyframes regainFloat {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-5px) scale(1.03); }
+}
+@keyframes stampSlam {
+  0% { transform: scale(2.15) rotate(-14deg); opacity: 0.65; }
+  58% { transform: scale(0.90) rotate(-3deg); opacity: 1; }
+  82% { transform: scale(1.06) rotate(-5deg); }
+  100% { transform: scale(1) rotate(-4deg); }
+}
+@keyframes stampRingBurst {
+  0% { transform: scale(0.72); opacity: 0.9; }
+  100% { transform: scale(1.68); opacity: 0; }
+}
+@keyframes cardCascade {
+  from { opacity: 0; transform: translateY(14px) scale(0.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes folderSlide {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+[data-theme=bw], html[data-theme=bw] {
+  --bg: #000000;
+  --glass-tint: #0d0e12;
+  --glass-ink: #ffffff;
+  --glass-soft: #9ea4b0;
+  --glass-line: #282b34;
+  --text: #ffffff;
+  --muted: #9ea4b0;
+  background: #000000 !important;
+  color-scheme: dark;
+}
+[data-theme=bw] #liquid-scene {
+  background: radial-gradient(circle at 80% 10%, #15171d, transparent 55%), #000000 !important;
+}
+[data-theme=bw] .card, [data-theme=bw] .liquid-surface:not(.v4-hero):not(.sidebar):not(#mobile-nav) {
+  background: linear-gradient(180deg, #14161c 0%, #0b0c10 100%) !important;
+  border: 1px solid #2b2e38 !important;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 -3px 0 #040406 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+[data-theme=dark] .depth-card, [data-theme=dark] #main .card:not(.v4-hero) {
+  background: linear-gradient(180deg, #1b283c 0%, #121c2c 100%) !important;
+  border: 1px solid rgba(190, 215, 255, 0.16) !important;
+  box-shadow: 0 14px 30px rgba(3, 8, 22, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -3px 0 rgba(4, 9, 22, 0.6) !important;
+  backdrop-filter: none !important;
+}
+[data-theme=light] .depth-card, [data-theme=light] #main .card:not(.v4-hero) {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f6fd 100%) !important;
+  border: 1px solid #d4e0f2 !important;
+  box-shadow: 0 12px 26px rgba(42, 68, 108, 0.12), inset 0 1px 0 #ffffff, inset 0 -3px 0 #d9e4f5 !important;
+  backdrop-filter: none !important;
+}
+
+.btn {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, filter 160ms ease !important;
+}
+.btn:active {
+  transform: translateY(2px) scale(0.975) !important;
+}
+#main > section, #main > .card, #main > .settings-folder-grid {
+  animation: cardCascade 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.settings-folder-panel {
+  animation: folderSlide 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.settings-folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.settings-folder-tile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  padding: 18px;
+  border-radius: 22px;
+  cursor: pointer;
+  color: inherit;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
+}
+.settings-folder-tile:hover { transform: translateY(-2px); }
+.settings-folder-tile:active { transform: translateY(2px) scale(0.98); }
+.settings-folder-ico {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+
+.regain-face {
+  animation: regainFloat 3s ease-in-out infinite;
+  cursor: pointer;
+}
+.stamp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.stamp-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 14px 10px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.32);
+  color: inherit;
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.stamp-tile:active { transform: scale(0.95); }
+.stamp-tile.locked { opacity: 0.62; }
+.stamp-tile.locked .stamp-art { filter: grayscale(0.9) opacity(0.5); }
+.stamp-seal {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2.5px dashed var(--stamp-ink, #34d399);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.09), transparent 72%);
+  transform: rotate(-4deg);
+  cursor: pointer;
+  padding: 0;
+}
+.stamp-seal.mini { width: 58px; height: 58px; flex-shrink: 0; }
+.stamp-seal .stamp-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--stamp-ink, #34d399);
+  opacity: 0;
+  pointer-events: none;
+}
+.stamp-seal.stamp-slamming {
+  animation: stampSlam 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.stamp-seal.stamp-slamming .stamp-ring {
+  animation: stampRingBurst 520ms ease-out forwards;
+}
+.stamp-ink-tag {
+  position: absolute;
+  bottom: -6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  background: var(--stamp-ink, #34d399);
+  color: #071014;
+}

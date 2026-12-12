@@ -18,20 +18,65 @@ final class NativeUI {
   return bold?semibold:regular;
  }
  static GradientDrawable bg(int color,float radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius*android.content.res.Resources.getSystem().getDisplayMetrics().density);return d;}
- static Drawable surface(Context c,int color,float radius){return glass(c,AppAppearance.surface(c),radius,LiquidSurface.CARD);}
+ static Drawable surface(Context c,int color,float radius){return tactileCard(c,radius);}
+ /** Elevated tactile satin surface with physical 3D rim depth and top edge catchlight (distinct from glass dock/hero). */
+ static Drawable tactileCard(Context c,float radius){
+  boolean light=AppAppearance.light(c),bw=AppAppearance.bw(c);
+  float r=radius*c.getResources().getDisplayMetrics().density;
+  int lipColor=bw?0xff040406:light?0xffccd9ec:0xff09111d;
+  int top=bw?0xff15161c:light?0xffffffff:0xff1d2b40;
+  int bot=bw?0xff0c0d11:light?0xfff1f6fe:0xff131f31;
+  int rim=bw?0xff2e313b:light?0xffe4ecf9:0xff2f4460;
+  GradientDrawable lip=new GradientDrawable();lip.setColor(lipColor);lip.setCornerRadius(r);
+  GradientDrawable face=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,bot});
+  face.setCornerRadius(r);face.setStroke(dp(c,1),rim);
+  LayerDrawable layers=new LayerDrawable(new Drawable[]{lip,face});
+  layers.setLayerInset(1,0,0,0,dp(c,3));
+  return layers;
+ }
+ /** Subtle nested elevated/well container inside cards (e.g., stamp tiles & sub-panels). */
+ static Drawable wellCard(Context c,float radius){
+  boolean light=AppAppearance.light(c),bw=AppAppearance.bw(c);
+  GradientDrawable d=bg(bw?0xff121318:light?0xffeef4fc:0xff142235,radius);
+  d.setStroke(dp(c,1),bw?0xff2a2d36:light?0xffd3e1f4:0xff2c405c);
+  return d;
+ }
+ /** Attaches tactile press recoil (scale 0.968 + 1.5dp drop, Overshoot rebound) without blocking OnClickListener. */
+ static void attachPressDepth(View v){
+  if(v==null)return;
+  v.setOnTouchListener((view,ev)->{
+   if(!motion(view.getContext()))return false;
+   int a=ev.getActionMasked();
+   if(a==MotionEvent.ACTION_DOWN){
+    view.animate().cancel();
+    view.animate().scaleX(0.968f).scaleY(0.968f).translationY(dp(view.getContext(),1.5f)).setDuration(85).start();
+   }else if(a==MotionEvent.ACTION_UP||a==MotionEvent.ACTION_CANCEL){
+    view.animate().cancel();
+    view.animate().scaleX(1f).scaleY(1f).translationY(0f).setDuration(190).setInterpolator(new android.view.animation.OvershootInterpolator(1.6f)).start();
+   }
+   return false;
+  });
+ }
  static Drawable glass(Context c,int color,float radius,int kind){if((kind==LiquidSurface.CARD||kind==LiquidSurface.HERO)&&!(c instanceof MainActivity))return materialPanel(c,color,radius,kind==LiquidSurface.HERO?223:234);return AppAppearance.reduceTransparency(c)?panel(c,color,radius):new LiquidSurface(c,color,radius,kind);}
  static Drawable materialPanel(Context c,int color,float radius,int opacity){return panel(c,AppAppearance.reduceTransparency(c)?color:(color&0xffffff)|(opacity<<24),radius);}
- /** Based on the clear and tinted variants in Kyant's LiquidButton sample. */
+ /** Raised 3D tactile push-button with physical bottom lip & focus states. */
  static Drawable liquidButton(Context c,boolean primary){
   boolean light=AppAppearance.light(c),bw=AppAppearance.bw(c);
-  int tint=bw?(primary?0xffffffff:0xff181818):primary?(light?0xff0058bd:0xff83c3ff):(light?0xffe9f3ff:0xff243a56);
+  int tint=bw?(primary?0xffffffff:0xff181a20):primary?(light?0xff0058bd:0xff83c3ff):(light?0xffe9f3ff:0xff223650);
+  int lipColor=bw?(primary?0xffa8aeb8:0xff07080a):primary?(light?0xff003e88:0xff4488d1):(light?0xffbfd0e6:0xff111e2f);
+  float r=22*c.getResources().getDisplayMetrics().density;
   StateListDrawable layers=new StateListDrawable();
-  Drawable off=panel(c,AppAppearance.well(c),26);
+  Drawable off=panel(c,AppAppearance.well(c),22);
   layers.addState(new int[]{-android.R.attr.state_enabled},off);
-  GradientDrawable focus=bg(tint,26);focus.setStroke(dp(c,2),bw?Color.WHITE:primary?(light?Color.WHITE:0xff112747):AppAppearance.accent(c));
+  GradientDrawable focus=bg(tint,22);focus.setStroke(dp(c,2),bw?Color.WHITE:primary?(light?Color.WHITE:0xff112747):AppAppearance.accent(c));
   layers.addState(new int[]{android.R.attr.state_focused},focus);
-  layers.addState(new int[]{},glass(c,tint,26,primary?LiquidSurface.ACTION:LiquidSurface.BUTTON));
-  return new RippleDrawable(ColorStateList.valueOf(light?0x1fffffff:0x28ffffff),layers,bg(Color.WHITE,26));
+  GradientDrawable lip=new GradientDrawable();lip.setColor(lipColor);lip.setCornerRadius(r);
+  GradientDrawable top=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{tint,bw&&!primary?0xff121318:tint});
+  top.setCornerRadius(r);top.setStroke(dp(c,1),bw?(primary?0xffffffff:0xff303440):(primary?0x55ffffff:0x28ffffff));
+  LayerDrawable raised=new LayerDrawable(new Drawable[]{lip,top});
+  raised.setLayerInset(1,0,0,0,dp(c,3));
+  layers.addState(new int[]{},raised);
+  return new RippleDrawable(ColorStateList.valueOf(light?0x1fffffff:0x28ffffff),layers,bg(Color.WHITE,22));
  }
  static String formatTime(Context c,String hhmm){
   if(hhmm==null||!hhmm.matches("\\d{1,2}:\\d{2}"))return hhmm==null?"":hhmm;

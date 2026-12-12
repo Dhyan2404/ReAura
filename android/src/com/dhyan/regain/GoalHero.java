@@ -1,5 +1,6 @@
 package com.dhyan.regain.v4;
 
+import android.animation.*;
 import android.content.Context;
 import android.graphics.*;
 import android.view.Gravity;
@@ -7,7 +8,7 @@ import android.view.View;
 import android.widget.*;
 import org.json.JSONObject;
 
-/** Native version of the approved direction: goal, small ring, companion and edit footer. */
+/** Native version of the approved direction: goal, small ring, animated Regain companion and edit footer. */
 final class GoalHero extends LinearLayout {
  private final TextView amount,target,remaining,percentage;
  private final ImageView companion;
@@ -15,6 +16,7 @@ final class GoalHero extends LinearLayout {
  private final LinearLayout row;
  private String pose="";
  private boolean compact;
+ private AnimatorSet floatAnim;
  GoalHero(Context c){
   super(c);setOrientation(VERTICAL);setPadding(dp(18),dp(17),dp(18),dp(13));setBackground(NativeUI.glass(c,AppAppearance.hero(c),24,LiquidSurface.HERO));setFocusable(true);setClickable(true);
   row=new LinearLayout(c);row.setGravity(Gravity.CENTER_VERTICAL);addView(row,new LayoutParams(-1,-2));
@@ -27,7 +29,16 @@ final class GoalHero extends LinearLayout {
   LinearLayout footer=new LinearLayout(c);footer.setGravity(Gravity.CENTER_VERTICAL);footer.setMinimumHeight(dp(32));remaining=label("2h 0m to your goal",13,AppAppearance.ink(c),false);footer.addView(remaining,new LayoutParams(0,-2,1));TextView edit=label("Edit",13,AppAppearance.accent(c),true);edit.setPadding(dp(8),0,0,0);footer.addView(edit);addView(footer,new LayoutParams(-1,-2));
   setAccessibilityDelegate(new View.AccessibilityDelegate(){@Override public void onInitializeAccessibilityNodeInfo(View host,android.view.accessibility.AccessibilityNodeInfo info){super.onInitializeAccessibilityNodeInfo(host,info);info.setClassName(Button.class.getName());}});
   hideChildren(this);
+  NativeUI.attachPressDepth(this);
+  if(NativeUI.motion(c)){
+   ObjectAnimator bob=ObjectAnimator.ofFloat(companion,View.TRANSLATION_Y,-dp(3),dp(2));
+   ObjectAnimator sx=ObjectAnimator.ofFloat(companion,View.SCALE_X,0.98f,1.035f);
+   ObjectAnimator sy=ObjectAnimator.ofFloat(companion,View.SCALE_Y,0.98f,1.035f);
+   for(ObjectAnimator a:new ObjectAnimator[]{bob,sx,sy}){a.setDuration(2400L);a.setRepeatCount(ValueAnimator.INFINITE);a.setRepeatMode(ValueAnimator.REVERSE);}
+   floatAnim=new AnimatorSet();floatAnim.playTogether(bob,sx,sy);floatAnim.start();
+  }
  }
+ @Override protected void onDetachedFromWindow(){if(floatAnim!=null)floatAnim.cancel();super.onDetachedFromWindow();}
  private void hideChildren(android.view.ViewGroup group){for(int i=0;i<group.getChildCount();i++){View child=group.getChildAt(i);child.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);if(child instanceof android.view.ViewGroup)hideChildren((android.view.ViewGroup)child);}}
  private int dp(int x){return Math.round(x*getResources().getDisplayMetrics().density);}
  private TextView label(String value,int size,int color,boolean bold){TextView t=new TextView(getContext());t.setText(value);t.setTextSize(size);t.setTextColor(color);t.setTypeface(NativeUI.font(getContext(),bold));t.setIncludeFontPadding(false);t.setFontFeatureSettings("tnum");t.setLineSpacing(dp(2),1);return t;}
@@ -36,7 +47,7 @@ final class GoalHero extends LinearLayout {
  void update(JSONObject cfg){
   int done=GoalProjection.minutes(cfg,SyncClock.now()),goal=Math.max(1,cfg.optInt("goalMinutes",120));String state=done>=goal?"cheering":cfg.optBoolean("autoPaused")||cfg.optBoolean("creditPaused")?"pleading":"break".equals(cfg.optString("timerMode"))&&cfg.optBoolean("timerPresent")?"sleepy":cfg.optBoolean("timerPresent")&&!cfg.optBoolean("timerPaused")?"focusing":done>0?"fresh":"wave";
   updateLabel(amount,J.duration(done*60000L));updateLabel(target,"of "+J.duration(goal*60000L));updateLabel(remaining,done>=goal?"Daily goal complete":J.duration(Math.max(0,goal-done)*60000L)+" to your goal");updateLabel(percentage,Math.min(100,Math.round(done*100f/goal))+"%");ring.update(Math.min(1,done/(float)goal));
-  if(!state.equals(pose)){try{companion.setImageBitmap(GoalWidget.face(getContext(),state));pose=state;}catch(Exception ignored){}}
+  if(!state.equals(pose)){try{companion.setImageBitmap(GoalWidget.face(getContext(),state));pose=state;if(NativeUI.motion(getContext())){companion.setScaleX(0.84f);companion.setScaleY(0.84f);companion.animate().scaleX(1.02f).scaleY(1.02f).setDuration(360).setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();}}catch(Exception ignored){}}
  }
  static final class Progress extends View {
   final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);float progress,target=-1;android.animation.ValueAnimator animation;

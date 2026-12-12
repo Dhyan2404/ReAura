@@ -14,6 +14,7 @@ import {
   buildLocalWeeklyStudyPlan
 } from '../shared/jee-syllabus.js';
 import { buildLeaderboardData, pickSpotlightUsers, leaderboardHTML } from '../shared/leaderboard-ui.js';
+import { computeStamps, stampPassportHTML } from '../shared/stamps-ui.js';
 import { loadToolsState, saveToolsState, daysUntilExam, defaultToolsState } from '../shared/todo-ai-ui.js';
 import { generateJeeTestPaper, evaluateJeeTest } from '../shared/jee-question-bank.js';
 import { extractBatchesFromText, parseOfflineTimetableText } from '../shared/timetable-pdf.js';
@@ -180,4 +181,13 @@ test('pickSpotlightUsers & leaderboardHTML display only Most Time Focused and Mo
   assert.ok(html.includes('Aarav'));
   assert.ok(html.includes('Rohan'));
   assert.ok(!html.includes('Mira'));
+});
+
+test('computeStamps and stampPassportHTML render unlocked Regain stamps cleanly', () => {
+  const stamps = computeStamps(600);
+  assert.equal(stamps.filter(s => s.earned).length, 2);
+  const passport = stampPassportHTML(600, 30);
+  assert.ok(passport.includes('First Spark'));
+  assert.ok(passport.includes('Deep Flow'));
+  assert.ok(passport.includes('Focus Stamps (2 / 8)'));
 });
