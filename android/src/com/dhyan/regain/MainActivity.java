@@ -1392,8 +1392,8 @@ public class MainActivity extends Activity {
   settingsFolderTile("stamps","Study Photo Stamps",FocusStamps.totalPhotoCount(this)+" study photos · Camera journal","stamps");
   settingsFolderTile("Blocking","Blocking, Battery & AI",FocusToolsService.superBatterySaver(this)?"Battery Saver ON":"Live tracking"+" · Guardrails & BYOK","blocking");
   settingsFolderTile("cloud","Account, Sync & Backups",cloud.isGoogleSignedIn()?cloud.googleName():(s.prefs.getBoolean("cloud",false)?"Cloud paired":"Local device · QR pair"),"account");
-  settingsFolderTile("about","Updates & About Me",updateTag.isEmpty()?"ReAura 4.9 · Built by Dhyan Patel":"Update "+updateTag+" ready!","about");
-  TextView about=note(content,"ReAura 4.9 · Built by Dhyan Patel");about.setTextSize(11);about.setGravity(Gravity.CENTER);
+  settingsFolderTile("about","Updates & About Me",updateTag.isEmpty()?"ReAura 5.0 · Built by Dhyan Patel":"Update "+updateTag+" ready!","about");
+  TextView about=note(content,"ReAura 5.0 · Built by Dhyan Patel");about.setTextSize(11);about.setGravity(Gravity.CENTER);
  }
  View settingsFolderTile(String iconKind,String title,String subtitle,String key){
   LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);

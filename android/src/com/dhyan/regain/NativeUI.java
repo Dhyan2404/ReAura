@@ -75,10 +75,9 @@ final class NativeUI {
   return gd;
  }
  static Drawable glass(Context c,int color,float radius,int kind){
-  if(kind==LiquidSurface.HERO)return solidHeroGradient(c);
-  if(kind==LiquidSurface.DOCK)return solidDockGradient(c,radius);
-  if(kind==LiquidSurface.SHEET||kind==LiquidSurface.CARD)return tactileCard(c,radius);
-  return materialPanel(c,color,radius,kind==LiquidSurface.CAPSULE?255:236);
+  if((kind==LiquidSurface.CARD||kind==LiquidSurface.HERO)&&!(c instanceof MainActivity))return materialPanel(c,color,radius,kind==LiquidSurface.HERO?223:234);
+  if(kind==LiquidSurface.CARD)return tactileCard(c,radius);
+  return AppAppearance.reduceTransparency(c)?panel(c,color,radius):new LiquidSurface(c,color,radius,kind);
  }
  static Drawable materialPanel(Context c,int color,float radius,int opacity){return panel(c,AppAppearance.reduceTransparency(c)?color:(color&0xffffff)|(opacity<<24),radius);}
  /** Raised 3D tactile push-button with physical bottom lip & focus states. */

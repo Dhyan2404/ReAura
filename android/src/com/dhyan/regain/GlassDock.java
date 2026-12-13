@@ -36,8 +36,8 @@ final class GlassDock extends LinearLayout {
  private float position,stretch;
  GlassDock(Context c,Listener listener){
   super(c);this.listener=listener;slop=ViewConfiguration.get(c).getScaledTouchSlop();setBaselineAligned(false);setPadding(dp(5),dp(5),dp(5),dp(5));setWillNotDraw(false);
-  setBackground(NativeUI.solidDockGradient(c,29));setElevation(dp(8));
-  lens=NativeUI.panel(c,AppAppearance.bw(c)?0xffffffff:AppAppearance.selected(c),28);lens.setCallback(this);
+  setBackground(NativeUI.glass(c,AppAppearance.bw(c)?0xff0c0c0c:AppAppearance.light(c)?0xffe9f2fe:0xff253b55,29,LiquidSurface.DOCK));setElevation(dp(8));
+  lens=NativeUI.glass(c,AppAppearance.bw(c)?0xffffffff:AppAppearance.selected(c),28,LiquidSurface.CAPSULE);lens.setCallback(this);
   float scale=c.getResources().getConfiguration().fontScale;
   for(int i=0;i<PAGES.length;i++){
    final String page=PAGES[i];LinearLayout tab=new LinearLayout(c);tab.setOrientation(VERTICAL);tab.setGravity(17);tab.setPadding(dp(2),dp(5),dp(2),dp(4));
