@@ -56,6 +56,8 @@ final class AppAppearance {
  static boolean isPresetBg(String preset){return bgAssetPath(preset)!=null||"custom".equals(preset);}
  static int bgDim(Context c){return Math.max(0,Math.min(85,c.getSharedPreferences("appearance",0).getInt("bgDim",45)));}
  static void setBgDim(Context c,int dim){c.getSharedPreferences("appearance",0).edit().putInt("bgDim",Math.max(0,Math.min(85,dim))).apply();}
+ static int bgOpacity(Context c){return Math.max(0,Math.min(100,c.getSharedPreferences("appearance",0).getInt("bgOpacity",100)));}
+ static void setBgOpacity(Context c,int opacity){c.getSharedPreferences("appearance",0).edit().putInt("bgOpacity",Math.max(0,Math.min(100,opacity))).apply();}
  static long bgRev(Context c){return c.getSharedPreferences("appearance",0).getLong("bgRev",0L);}
  static boolean hasCustomBg(Context c){return new File(c.getFilesDir(),"bg_custom.jpg").exists();}
 

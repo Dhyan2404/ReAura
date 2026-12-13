@@ -36,7 +36,7 @@ final class AshToGoalOverlay extends View {
  private final RectF ringBounds = new RectF();
  private final RectF pillRect = new RectF();
  private final int[] origin = new int[2], orbit = new int[2];
- private final float dp, ringCx, ringCy, ringR;
+ private final float dp, ringCx, ringCy, ringR, fillFraction;
  private final View goalHero;
  private final boolean goalComplete;
  private final String pillLabel;
@@ -48,6 +48,10 @@ final class AshToGoalOverlay extends View {
  private boolean impactFired;
 
  static void play(Activity host, RectF capturedSourceRect, View timerFallback, View goalHero, long sessionMs, boolean goalComplete) {
+  play(host, capturedSourceRect, timerFallback, goalHero, sessionMs, goalComplete, 1f);
+ }
+
+ static void play(Activity host, RectF capturedSourceRect, View timerFallback, View goalHero, long sessionMs, boolean goalComplete, float fillFraction) {
   if (host == null || host.isFinishing() || host.isDestroyed() || !NativeUI.motion(host)) return;
   ViewGroup decor = (ViewGroup) host.getWindow().getDecorView();
   if (!decor.isAttachedToWindow() || decor.getWidth() <= 0 || decor.getHeight() <= 0) return;
@@ -63,19 +67,20 @@ final class AshToGoalOverlay extends View {
    sourceRect = new RectF(x, y, x + timerFallback.getWidth(), y + timerFallback.getHeight());
   }
 
-  AshToGoalOverlay overlay = new AshToGoalOverlay(host, sourceRect, goalHero, sessionMs, goalComplete);
+  AshToGoalOverlay overlay = new AshToGoalOverlay(host, sourceRect, goalHero, sessionMs, goalComplete, fillFraction);
   decor.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
   overlay.start(host);
  }
 
- private AshToGoalOverlay(Activity host, RectF sourceRect, View goalHero, long sessionMs, boolean goalComplete) {
+ private AshToGoalOverlay(Activity host, RectF sourceRect, View goalHero, long sessionMs, boolean goalComplete, float fillFraction) {
   super(host);
   this.goalHero = goalHero;
   this.goalComplete = goalComplete;
+  this.fillFraction = Math.max(0.06f, Math.min(1f, fillFraction));
   dp = getResources().getDisplayMetrics().density;
   ringCx = sourceRect.centerX();
   ringCy = sourceRect.centerY();
-  ringR = Math.max(48f * dp, Math.min(140f * dp, Math.min(sourceRect.width(), sourceRect.height()) * 0.46f));
+  ringR = Math.max(48f * dp, Math.min(140f * dp, Math.min(sourceRect.width(), sourceRect.height()) * 0.451f));
   ringBounds.set(ringCx - ringR, ringCy - ringR, ringCx + ringR, ringCy + ringR);
   setElevation(50f * dp);
   setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -126,14 +131,16 @@ final class AshToGoalOverlay extends View {
 
  private void initOrbs() {
   double approach = Math.atan2(ringCy - ty, ringCx - tx);
+  double filledSpan = 2.0 * Math.PI * fillFraction;
   for (int i = 0; i < orbs.length; i++) {
    Orb o = orbs[i] = new Orb();
    int step = i % PAIRS;
-   double angle = Math.PI * (i / (double) PAIRS - 0.5);
+   double frac = orbs.length <= 1 ? 0.5 : i / (double) (orbs.length - 1);
+   double angle = -Math.PI * 0.5 + filledSpan * frac;
    float ux = (float) Math.cos(angle), uy = (float) Math.sin(angle);
    o.sx = ringCx + ringR * ux;
    o.sy = ringCy + ringR * uy;
-   // Leave the rim outward with a clockwise bias, then bend into the near side of the goal.
+   // Leave only the filled arc outward with a subtle swirl, then bend into the Daily Goal ring.
    o.c1x = o.sx + ringR * (0.48f * ux - 0.52f * uy);
    o.c1y = o.sy + ringR * (0.48f * uy + 0.52f * ux);
    double contact = approach + Math.sin(angle - approach) * 1.24;
@@ -141,7 +148,7 @@ final class AshToGoalOverlay extends View {
    o.landingY = (float) Math.sin(contact);
    o.size = (2.4f + (i * 7 % 5) * 0.42f) * dp;
    o.igniteMs = step * 180f / PAIRS;
-   o.launchMs = 105f + o.igniteMs;
+   o.launchMs = 115f + o.igniteMs;
    o.landMs = IMPACT_MS + (step - PAIRS / 2) * 12f;
   }
  }
@@ -207,25 +214,31 @@ final class AshToGoalOverlay extends View {
  private void drawIgnition(Canvas canvas) {
   float t = elapsedMs / IGNITION_MS;
   float pulse = (float) Math.sin(Math.PI * t);
-  setStroke(DEEP_BLUE, 13f, 48f * pulse);
-  canvas.drawCircle(ringCx, ringCy, ringR, stroke);
-  setStroke(SKY, 5f, 128f * pulse);
-  canvas.drawCircle(ringCx, ringCy, ringR, stroke);
-  setStroke(CORE, 1.4f, 210f * pulse);
-  canvas.drawCircle(ringCx, ringCy, ringR, stroke);
+  float shakeAmp = 4.2f * dp * pulse;
+  float shakeX = (float) Math.sin(elapsedMs * 0.22f) * shakeAmp;
+  float shakeY = (float) Math.cos(elapsedMs * 0.29f) * shakeAmp;
+  float filledSweep = 360f * fillFraction;
 
-  // Opposite arc tips light each pair of orbs as they pass.
-  float sweep = Math.min(180f, elapsedMs);
-  float length = Math.min(68f, sweep);
-  for (int i = 0; i < 2; i++) {
-   float tip = -90f + 180f * i + sweep;
-   setStroke(BLUE, 9f, 112f * pulse);
-   canvas.drawArc(ringBounds, tip - length, length, false, stroke);
-   setStroke(SKY, 4f, 255f * pulse);
-   canvas.drawArc(ringBounds, tip - length, length, false, stroke);
-   setStroke(CORE, 2f, 255f * pulse);
-   canvas.drawArc(ringBounds, tip - length * 0.65f, length * 0.65f, false, stroke);
-  }
+  canvas.save();
+  canvas.translate(shakeX, shakeY);
+  setStroke(DEEP_BLUE, 13f, 56f * pulse);
+  canvas.drawArc(ringBounds, -90f, filledSweep, false, stroke);
+  setStroke(SKY, 5.2f, 148f * pulse);
+  canvas.drawArc(ringBounds, -90f, filledSweep, false, stroke);
+  setStroke(CORE, 1.6f, 225f * pulse);
+  canvas.drawArc(ringBounds, -90f, filledSweep, false, stroke);
+
+  // Sweeping ignition crest travels strictly along the filled portion of the circumference.
+  float sweep = filledSweep * Math.min(1f, t * 1.15f);
+  float length = Math.min(Math.max(18f, filledSweep * 0.38f), sweep);
+  float tip = -90f + sweep;
+  setStroke(BLUE, 9.5f, 128f * pulse);
+  canvas.drawArc(ringBounds, tip - length, length, false, stroke);
+  setStroke(SKY, 4.2f, 255f * pulse);
+  canvas.drawArc(ringBounds, tip - length, length, false, stroke);
+  setStroke(CORE, 2.2f, 255f * pulse);
+  canvas.drawArc(ringBounds, tip - length * 0.65f, length * 0.65f, false, stroke);
+  canvas.restore();
  }
 
  private static float unit(float value) {

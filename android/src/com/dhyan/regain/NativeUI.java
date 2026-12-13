@@ -154,12 +154,19 @@ final class NativeUI {
   public void draw(Canvas c){Rect b=getBounds();c.save();c.translate(b.left,b.top);paint(c,b.width(),b.height(),0);c.restore();}
   void paint(Canvas c,float w,float h,float blur){
    String preset=hostCtx==null?"none":AppAppearance.bgPreset(hostCtx);
+   int bgOp=hostCtx==null?100:AppAppearance.bgOpacity(hostCtx);
    Bitmap bmp=hostCtx==null?null:AppAppearance.bgBitmap(hostCtx);
    if(bmp!=null&&w>0&&h>0){
-    float sc=Math.max(w/bmp.getWidth(),h/bmp.getHeight());
-    float dx=(w-bmp.getWidth()*sc)*.5f,dy=(h-bmp.getHeight()*sc)*.5f;
-    Matrix m=new Matrix();m.setScale(sc,sc);m.postTranslate(dx,dy);
-    c.drawBitmap(bmp,m,p);
+    p.setAlpha(255);
+    p.setColor(bw?0xff000000:light?0xffeff5ff:0xff0a1424);c.drawRect(0,0,w,h,p);
+    if(bgOp>0){
+     float sc=Math.max(w/bmp.getWidth(),h/bmp.getHeight());
+     float dx=(w-bmp.getWidth()*sc)*.5f,dy=(h-bmp.getHeight()*sc)*.5f;
+     Matrix m=new Matrix();m.setScale(sc,sc);m.postTranslate(dx,dy);
+     p.setAlpha(Math.round((bgOp/100f)*255f));
+     c.drawBitmap(bmp,m,p);
+     p.setAlpha(255);
+    }
     int dimAlpha=Math.round((AppAppearance.bgDim(hostCtx)/100f)*255f);
     p.setColor(Color.argb(dimAlpha,light?245:0,light?247:0,light?252:0));
     c.drawRect(0,0,w,h,p);
@@ -167,8 +174,10 @@ final class NativeUI {
    }
    boolean aurora="aurora".equals(preset),sunset="sunset".equals(preset);
    int[] colors=aurora?AURORA:sunset?SUNSET:bw?BW:light?LIGHT:DARK;
+   p.setAlpha(255);
    p.setColor(aurora?0xff020d0b:sunset?0xff0f0908:bw?0xff000000:light?0xffeff5ff:0xff0a1424);c.drawRect(0,0,w,h,p);
    if(solid||(bw&&!aurora&&!sunset)||w<=0||h<=0)return;
+   if((aurora||sunset)&&bgOp<100)p.setAlpha(Math.round((bgOp/100f)*255f));
    boolean update=blur>0&&(w!=cachedW||h!=cachedH||blur!=cachedBlur);
    orb(c,0,w*.99f,h*.19f,w*.68f,blur,colors[0],update);
    orb(c,1,w*.11f,h*.91f,w*.72f,blur,colors[1],update);
@@ -204,6 +213,7 @@ final class NativeUI {
    progress=next;
    invalidate();
   }
+  float getProgress(){return progress;}
   @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
    float x=w*.5f,y=h*.5f,r=Math.min(x,y);
    if(r<=0)return;

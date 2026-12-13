@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
   getWindow().getDecorView().setSystemUiVisibility(AppAppearance.light(this)?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
   if(scroll!=null&&!renderedPage.isEmpty())pageScroll.put(renderedPage,scroll.getScrollY());
   allUsageTotal=null;usageLabels.clear();usageRevision=-1;timerText=null;timerCaption=null;focusRing=null;dialEnd=null;dialPhase=null;lastEndMinute=Long.MIN_VALUE;timerCard=null;hero=null;finish=null;activityText=null;syncText=null;toggle=null;
-  String appearance=AppAppearance.choice(this)+"|"+AppAppearance.light(this)+"|"+getSharedPreferences("appearance",0).getBoolean("reduceTransparency",false)+"|"+AppAppearance.is24h(this)+"|"+AppAppearance.bgPreset(this)+"|"+AppAppearance.bgDim(this)+"|"+AppAppearance.bgRev(this)+"|"+getResources().getConfiguration().fontScale+"|"+getResources().getConfiguration().screenWidthDp;
+  String appearance=AppAppearance.choice(this)+"|"+AppAppearance.light(this)+"|"+getSharedPreferences("appearance",0).getBoolean("reduceTransparency",false)+"|"+AppAppearance.is24h(this)+"|"+AppAppearance.bgPreset(this)+"|"+AppAppearance.bgOpacity(this)+"|"+AppAppearance.bgDim(this)+"|"+AppAppearance.bgRev(this)+"|"+getResources().getConfiguration().fontScale+"|"+getResources().getConfiguration().screenWidthDp;
   if(root==null||!shellAppearance.equals(appearance)){shellAppearance=appearance;
   root=column();root.setBackground(new NativeUI.Scene(this));root.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());return insets;});setContentView(root);
   LinearLayout top=new LinearLayout(this);top.setGravity(android.view.Gravity.CENTER_VERTICAL);top.setPadding(dp(20),dp(12),dp(20),dp(12));
@@ -179,6 +179,23 @@ public class MainActivity extends Activity {
    }
   });
  }
+ void bgOpacitySetting(LinearLayout parent){
+  int level=AppAppearance.bgOpacity(this);
+  TextView label=text("Background opacity · "+level+"%",14,INK);label.setTypeface(NativeUI.font(this,true));label.setPadding(0,dp(10),0,dp(2));parent.addView(label);
+  SeekBar slider=new SeekBar(this);slider.setId(View.generateViewId());label.setLabelFor(slider.getId());
+  slider.setMax(20);slider.setProgress(level/5);slider.setMinimumHeight(dp(48));slider.setPadding(dp(10),0,dp(10),0);
+  slider.setProgressTintList(android.content.res.ColorStateList.valueOf(GREEN));
+  slider.setThumbTintList(android.content.res.ColorStateList.valueOf(GREEN));
+  parent.addView(slider,new LinearLayout.LayoutParams(-1,-2));
+  slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+   public void onStartTrackingTouch(SeekBar bar){}
+   public void onStopTrackingTouch(SeekBar bar){render();}
+   public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){
+    if(!fromUser)return;
+    int next=progress*5;AppAppearance.setBgOpacity(MainActivity.this,next);label.setText("Background opacity · "+next+"%");
+   }
+  });
+ }
  void bgDimSetting(LinearLayout parent){
   int level=AppAppearance.bgDim(this);
   TextView label=text("Background dim · "+level+"%",14,INK);label.setTypeface(NativeUI.font(this,true));label.setPadding(0,dp(10),0,dp(2));parent.addView(label);
@@ -226,18 +243,25 @@ public class MainActivity extends Activity {
   }catch(Exception ignored){}
  }
  void triggerAshToGoal(long sessionMs,RectF srcRect){
+  triggerAshToGoal(sessionMs,srcRect,1f);
+ }
+ void triggerAshToGoal(long sessionMs,RectF srcRect,float fillFraction){
   playAssetSfx("media/complete.mp3");
   long goalMs=s.settings().optInt("dailyGoal",120)*60000L;
   boolean goalComplete=s.studied(true)>=goalMs;
   if(scroll!=null)scroll.smoothScrollTo(0,0);
-  h.postDelayed(()->AshToGoalOverlay.play(this,srcRect,timerCard,hero,Math.max(1000L,sessionMs),goalComplete),110);
+  h.postDelayed(()->AshToGoalOverlay.play(this,srcRect,timerCard,hero,Math.max(1000L,sessionMs),goalComplete,fillFraction),110);
  }
  RectF captureTimerWindowRect(){
-  View target=(timerText!=null&&timerText.getWidth()>0&&timerText.getHeight()>0)?timerText:timerCard;
+  View target=(focusRing!=null&&focusRing.getWidth()>0&&focusRing.getHeight()>0)?focusRing:(timerText!=null&&timerText.getWidth()>0&&timerText.getHeight()>0)?timerText:timerCard;
   if(target==null||target.getWidth()<=0)return null;
   int[] dLoc=new int[2],tLoc=new int[2];
   getWindow().getDecorView().getLocationInWindow(dLoc);
   target.getLocationInWindow(tLoc);
+  if(target==focusRing){
+   float x=tLoc[0]-dLoc[0],y=tLoc[1]-dLoc[1];
+   return new RectF(x,y,x+target.getWidth(),y+target.getHeight());
+  }
   float cx=(tLoc[0]-dLoc[0])+target.getWidth()/2f;
   float cy=(tLoc[1]-dLoc[1])+target.getHeight()/2f;
   float half=Math.max(target.getHeight(),dp(140))/2f;
@@ -457,8 +481,13 @@ public class MainActivity extends Activity {
     for(String m:new String[]{"countdown","stopwatch","pomodoro"}){boolean selected=(t==null?mode:t.optString("extensionMode")).equals(m);Button b=new Button(this);b.setAllCaps(false);b.setText(m.equals("countdown")?"Timer":m.equals("stopwatch")?"Stopwatch":"Pomodoro");b.setTextSize(12);b.setPadding(dp(4),dp(10),dp(4),dp(10));b.setMinHeight(dp(48));b.setSingleLine(false);b.setMaxLines(2);b.setMinWidth(0);b.setMinimumWidth(0);b.setTypeface(NativeUI.font(this,selected));b.setTextColor(NativeUI.buttonInk(this,selected?INK:MUTED));b.setSelected(selected);b.setStateListAnimator(null);b.setBackground(selected?NativeUI.selection(this,AppAppearance.surface(this),12):NativeUI.flatRipple(this,0x00ffffff,12));LinearLayout.LayoutParams choiceLp=new LinearLayout.LayoutParams(largeType?-1:0,-2,largeType?0:1);choiceLp.setMargins(dp(2),0,dp(2),0);choices.addView(b,choiceLp);b.setEnabled(t==null);b.setOnClickListener(v->{mode=m;render();});}timerCard.addView(choices);
     FrameLayout dial=new FrameLayout(this);
     LinearLayout.LayoutParams faceLp=new LinearLayout.LayoutParams(-1,-2);
-    faceLp.setMargins(0,dp(12),0,dp(8));
+    faceLp.setMargins(0,dp(10),0,dp(8));
     timerCard.addView(dial,faceLp);
+    if(!largeType){
+     focusRing=new NativeUI.FocusRing(this);
+     dial.addView(focusRing,new FrameLayout.LayoutParams(dp(236),dp(236),Gravity.CENTER));
+     updateDial(t);
+    }
     LinearLayout face=column();
     face.setGravity(Gravity.CENTER);
     if(!largeType){
@@ -478,10 +507,10 @@ public class MainActivity extends Activity {
      dialEnd=text("",12,MUTED);dialEnd.setGravity(Gravity.CENTER);dialEnd.setMaxLines(1);
      face.addView(dialEnd);updateEndLabel(t);
     }
-    dial.addView(face,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
+    dial.addView(face,new FrameLayout.LayoutParams(largeType?-1:dp(192),-2,Gravity.CENTER));
     timerCaption=note(timerCard,t==null?s.prefs.getString("sessionTag","Self study"):t.optString("pauseReason",t.optString("tag","Self study")));timerCaption.setGravity(17);timerCaption.setTextSize(13);timerCaption.setPadding(0,dp(2),0,dp(4));if(t==null){if(!"stopwatch".equals(mode)){timerText.setContentDescription(timerText.getText()+". Tap to change duration");timerText.setOnClickListener(v->editFocusDuration());}timerCaption.setContentDescription("Session tag. Tap to change");timerCaption.setOnClickListener(v->editSessionTag());}
     toggle=button(timerCard,t==null?"Start focusing":t.optBoolean("running")?"Pause session":"Continue session",()->{if(s.timer()==null){engine.start(mode,s.settings().optInt("focusMinutes",25),"Focus",s.prefs.getString("sessionTag","Self study"));playAssetSfx("media/start.wav");}else engine.toggle();GoalWidget.updateAll(this);syncCloudNow();render();},true);toggle.setCompoundDrawablePadding(dp(8));toggle.setEnabled(!GoalProjection.protectedTimer(t,SyncClock.now()));
-    if(t!=null){finish=button(timerCard,"Finish & save",()->{final long rawDone=TimerMath.credit(t,SyncClock.now());final long doneMs=rawDone>0?rawDone:Math.max(1000L,t.optLong("elapsedMs"));final boolean wasFocus="focus".equals(t.optString("mode"));final RectF srcRect=captureTimerWindowRect();engine.finish(false);GoalWidget.updateAll(this);syncCloudNow();netPool.execute(this::publishGlobalStatsSync);render();if(wasFocus)triggerAshToGoal(doneMs,srcRect);},false);finish.setEnabled(!GoalProjection.protectedTimer(t,SyncClock.now()));}
+    if(t!=null){finish=button(timerCard,"Finish & save",()->{final long rawDone=TimerMath.credit(t,SyncClock.now());final long doneMs=rawDone>0?rawDone:Math.max(1000L,t.optLong("elapsedMs"));final boolean wasFocus="focus".equals(t.optString("mode"));final RectF srcRect=captureTimerWindowRect();final float fillFrac=focusRing!=null?focusRing.getProgress():1f;engine.finish(false);GoalWidget.updateAll(this);syncCloudNow();netPool.execute(this::publishGlobalStatsSync);render();if(wasFocus)triggerAshToGoal(doneMs,srcRect,fillFrac);},false);finish.setEnabled(!GoalProjection.protectedTimer(t,SyncClock.now()));}
     if(t!=null&&!Settings.canDrawOverlays(this))button(timerCard,"Enable floating timer",()->startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()))),false);
    }else if("awareness".equals(sec)){
     LinearLayout monitor=card();heading(monitor,"Focus awareness");activityText=note(monitor,"");if(!UsageReader.allowed(this))button(monitor,"Enable Usage access",()->startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)),true);actionRow(monitor,"Activity & daily usage","See app categories and time spent",()->{page="Activity";render();});updateActivity();
@@ -1687,6 +1716,7 @@ public class MainActivity extends Activity {
     }else{
      button(appearance,"custom".equals(bg)?"Change Custom Photo (Active)":"Choose Custom Photo",pickCustom,"custom".equals(bg));
     }
+    bgOpacitySetting(appearance);
     bgDimSetting(appearance);
     glassBlurSetting(appearance);
     String tr=AppAppearance.transitionStyle(this);
