@@ -145,7 +145,21 @@ final class NativeCloud {
  synchronized void sync(){sync(false);}
  synchronized void sync(boolean forcePull){if(!s.prefs.getBoolean("cloud",false)){status="Sync is off · saved on this phone";if(live!=null){live.close();live=null;}return;}try{ensure();if(s.prefs.getString("liveStatus","").contains("access denied"))throw new IOException("Cloud HTTP 403: Device access removed. Pair again from the primary phone.");if(System.currentTimeMillis()-alignedAt>60000)align();startLive();String path="spaces/"+space()+"/entries";String page="";int pages=0;if(forcePull||(System.currentTimeMillis()-pulledAt>60000&&(live==null||!live.connected))){do{JSONObject r=request(base()+"/"+path+"?pageSize=300"+(page.isEmpty()?"":"&pageToken="+URLEncoder.encode(page,"UTF-8")),"GET",null,true);JSONArray docs=J.arr(r,"documents");for(int i=0;i<docs.length();i++)s.merge(plain(docs.optJSONObject(i).optJSONObject("fields")));page=r.optString("nextPageToken");}while(!page.isEmpty()&&++pages<40);pulledAt=System.currentTimeMillis();}
  JSONArray pending=s.pending();for(int i=0;i<pending.length();i++){JSONObject local=pending.optJSONObject(i),remote=doc(path+"/"+local.optString("id"));JSONObject value=remote==null?null:plain(remote.optJSONObject("fields"));if(value!=null&&local.has("transitionFrom")){JSONObject rt=value.optJSONObject("timer"),lt=local.optJSONObject("timer");if(rt!=null&&!rt.optString("id").equals(local.optString("transitionFrom"))&&(lt==null||!rt.optString("id").equals(lt.optString("id")))){s.merge(value);s.ack(local);continue;}}JSONObject reconciled=TimerMath.pausedWinner(local,value);if(reconciled==null)reconciled=TimerMath.sessionWinner(local,value);if(reconciled!=null){J.set(reconciled,"updatedAt",Math.max(local.optLong("updatedAt"),value.optLong("updatedAt"))+1);J.set(reconciled,"rev",s.device+"-merged-"+J.id());s.merge(reconciled);local=reconciled;}if(value!=null&&!J.newer(local,value)){s.merge(value);s.ack(local);continue;}JSONObject w=write(path+"/"+local.optString("id"),local);J.set(w,"currentDocument",remote==null?J.o("exists",false):J.o("updateTime",remote.optString("updateTime")));commit(new JSONArray().put(w));s.ack(local);}status=(live!=null&&live.connected?"Live sync · ":"Sync reconnecting · ")+new java.text.SimpleDateFormat("HH:mm:ss",Locale.US).format(new Date());s.prefs.edit().putLong("lastSync",System.currentTimeMillis()).apply();}catch(Exception e){status=e.getMessage()==null?"Sync unavailable; changes saved on this phone":e.getMessage();}s.prefs.edit().putString("syncStatus",status).apply();}
- synchronized JSONObject createQrPair()throws Exception{ensure();s.prefs.edit().putBoolean("cloud",true).apply();String code="Q"+J.id().replace("-","").toUpperCase(Locale.US);String path="pairingSessions/"+code;JSONObject w=write(path,J.o("spaceId",space(),"issuer",uid,"closed",false,"count",0),"createdAt");J.set(w.optJSONObject("update").optJSONObject("fields"),"expiresAt",J.o("timestampValue",Instant.ofEpochMilli(System.currentTimeMillis()+600000).toString()));commit(new JSONArray().put(w));JSONObject payload=J.o("app","regain-dhyan","project",config.optString("projectId"),"database",database(),"code",code,"compat",true);return J.o("code",code,"payload",payload.toString());}
+ synchronized JSONObject createQrPair()throws Exception{
+  String code="Q"+J.id().replace("-","").toUpperCase(Locale.US);
+  String sp=space().isEmpty()?leaderboardUid():space();
+  boolean cloudReady=false;
+  try{
+   ensure();s.prefs.edit().putBoolean("cloud",true).apply();sp=space();
+   String path="pairingSessions/"+code;
+   JSONObject w=write(path,J.o("spaceId",sp,"issuer",uid,"closed",false,"count",0),"createdAt");
+   J.set(w.optJSONObject("update").optJSONObject("fields"),"expiresAt",J.o("timestampValue",Instant.ofEpochMilli(System.currentTimeMillis()+600000).toString()));
+   commit(new JSONArray().put(w));
+   cloudReady=true;
+  }catch(Exception ignored){}
+  JSONObject payload=J.o("app","regain-dhyan","project",config.optString("projectId"),"database",database(),"code",code,"space",sp,"compat",true,"cloudReady",cloudReady);
+  return J.o("code",code,"payload",payload.toString(),"cloudReady",cloudReady);
+ }
  private static final String LB_ROOM="reaura-global-lb-4e92a7b1-2026";
  private static final String LB_TEXTDB="https://textdb.dev/api/data/"+LB_ROOM;
  private static final String LB_NTFY="https://ntfy.sh/"+LB_ROOM;

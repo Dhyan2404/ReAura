@@ -18,7 +18,7 @@ final class GoalHero extends LinearLayout {
  private boolean compact;
  private AnimatorSet floatAnim;
  GoalHero(Context c){
-  super(c);setOrientation(VERTICAL);setPadding(dp(18),dp(17),dp(18),dp(13));setBackground(NativeUI.glass(c,AppAppearance.hero(c),24,LiquidSurface.HERO));setFocusable(true);setClickable(true);
+  super(c);setOrientation(VERTICAL);setPadding(dp(18),dp(17),dp(18),dp(13));setBackground(NativeUI.solidHeroGradient(c));setElevation(dp(8));setFocusable(true);setClickable(true);
   row=new LinearLayout(c);row.setGravity(Gravity.CENTER_VERTICAL);addView(row,new LayoutParams(-1,-2));
   LinearLayout values=new LinearLayout(c);values.setOrientation(VERTICAL);TextView label=label("Daily goal",13,AppAppearance.ink(c),false);label.setPadding(0,0,0,dp(9));values.addView(label);
   amount=label("0h 0m",29,AppAppearance.ink(c),true);amount.setMaxLines(1);amount.setAutoSizeTextTypeUniformWithConfiguration(18,29,1,android.util.TypedValue.COMPLEX_UNIT_SP);values.addView(amount,new LayoutParams(-1,-2));

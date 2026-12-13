@@ -77,13 +77,17 @@ public class FocusBlockService extends AccessibilityService {
   private void closePanel(){if(blockPanel!=null){try{windows.removeView(blockPanel);}catch(Exception ignored){}blockPanel=null;}}
   private void showBlocked(String pkg,String reason){
     if(blockPanel!=null)return;windows=(android.view.WindowManager)getSystemService(WINDOW_SERVICE);
-    android.widget.ScrollView sc=new android.widget.ScrollView(this);sc.setFillViewport(true);sc.setBackgroundColor(0xff090e1a);
+    android.widget.ScrollView sc=new android.widget.ScrollView(this);sc.setFillViewport(true);sc.setBackgroundColor(0xff06070c);
     android.widget.FrameLayout frame=new android.widget.FrameLayout(this);sc.addView(frame,new android.widget.ScrollView.LayoutParams(-1,-1));
+    ShieldPulseBg radarBg=new ShieldPulseBg(this);frame.addView(radarBg,new android.widget.FrameLayout.LayoutParams(-1,-1));
     android.widget.LinearLayout panel=new android.widget.LinearLayout(this);panel.setOrientation(1);panel.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-    int pad=NativeUI.dp(this,24);panel.setPadding(pad,pad,pad,pad);panel.setBackground(NativeUI.panel(this,0xff121c33,28));
+    int pad=NativeUI.dp(this,24);panel.setPadding(pad,pad,pad,pad);
+    android.graphics.drawable.GradientDrawable shieldBg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff220c16,0xff0f1018,0xff090a0f});
+    shieldBg.setCornerRadius(NativeUI.dp(this,28));shieldBg.setStroke(NativeUI.dp(this,1.5f),0x99fb7185);
+    panel.setBackground(shieldBg);panel.setElevation(NativeUI.dp(this,16));
     int max=NativeUI.dp(this,460),width=Math.max(NativeUI.dp(this,240),getResources().getDisplayMetrics().widthPixels-pad*2);
     android.widget.FrameLayout.LayoutParams card=new android.widget.FrameLayout.LayoutParams(Math.min(width,max),-2,android.view.Gravity.CENTER);card.setMargins(0,pad,0,pad);frame.addView(panel,card);
-    android.widget.ImageView icon=new android.widget.ImageView(this);icon.setImageResource(R.drawable.stillpoint_mark);icon.setBackground(NativeUI.bg(0xff1b2b4b,22));panel.addView(icon,new android.widget.LinearLayout.LayoutParams(NativeUI.dp(this,54),NativeUI.dp(this,54)));
+    android.widget.ImageView icon=new android.widget.ImageView(this);icon.setImageResource(R.drawable.stillpoint_mark);icon.setPadding(NativeUI.dp(this,10),NativeUI.dp(this,10),NativeUI.dp(this,10),NativeUI.dp(this,10));icon.setBackground(NativeUI.bg(0xff3b1021,22));panel.addView(icon,new android.widget.LinearLayout.LayoutParams(NativeUI.dp(this,62),NativeUI.dp(this,62)));
     String label=pkg;try{label=getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg,0)).toString();}catch(Exception ignored){}
     JSONObject config=J.obj(getSharedPreferences("regain_native",MODE_PRIVATE).getString("config","{}"));
     boolean isYt="com.google.android.youtube".equals(pkg),isIg=instagram(pkg),strict=config.optBoolean("strict",false);
@@ -148,7 +152,11 @@ public class FocusBlockService extends AccessibilityService {
     addBtn(panel,usageButton,8);
 
     android.view.WindowManager.LayoutParams lp=new android.view.WindowManager.LayoutParams(-1,-1,android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,android.graphics.PixelFormat.OPAQUE);
-    try{windows.addView(sc,lp);blockPanel=sc;NativeUI.enter(panel);
+    try{windows.addView(sc,lp);blockPanel=sc;
+      panel.setScaleX(0.84f);panel.setScaleY(0.84f);panel.setAlpha(0f);
+      panel.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(380).setInterpolator(new android.view.animation.OvershootInterpolator(1.6f)).start();
+      icon.setScaleX(1.6f);icon.setScaleY(1.6f);icon.setRotation(-12f);
+      icon.animate().scaleX(1f).scaleY(1f).rotation(0f).setStartDelay(120).setDuration(420).setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).start();
       if(permission)usageWorker.execute(()->{long total=0;try{JSONArray all=UsageReader.read(this,1);for(int i=0;i<all.length();i++){JSONObject row=all.optJSONObject(i);if(row!=null&&pkg.equals(row.optString("app")))total+=row.optLong("durationMs");}
        String value=total==0?"No recorded use today":budgetDuration(total)+" used today";handler.post(()->{if(blockPanel==sc)usageLabel.setText(value);});
       }catch(Exception e){handler.post(()->{if(blockPanel==sc)usageLabel.setText("Today’s usage is unavailable");});}});
@@ -160,4 +168,32 @@ public class FocusBlockService extends AccessibilityService {
   }
   @Override public void onDestroy(){account();budget.leave(monotonic(),false);saveBudget();closePanel();usageWorker.shutdownNow();handler.removeCallbacksAndMessages(null);super.onDestroy();}
   @Override public void onInterrupt(){}
+
+  /** Live animated crimson/indigo radar shockwaves behind blocking shield overlay. */
+  static final class ShieldPulseBg extends android.view.View {
+   private final android.graphics.Paint p=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+   private final android.animation.ValueAnimator pulse;
+   private float phase=0f;
+   ShieldPulseBg(Context c){
+    super(c);
+    p.setStyle(android.graphics.Paint.Style.STROKE);
+    pulse=android.animation.ValueAnimator.ofFloat(0f,1f);
+    pulse.setDuration(2200L);
+    pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+    pulse.addUpdateListener(a->{phase=(float)a.getAnimatedValue();invalidate();});
+    pulse.start();
+   }
+   @Override protected void onDetachedFromWindow(){pulse.cancel();super.onDetachedFromWindow();}
+   @Override protected void onDraw(android.graphics.Canvas canvas){
+    float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
+    float cx=w*.5f,cy=h*.45f,maxR=Math.max(w,h)*.65f;
+    for(int i=0;i<3;i++){
+     float t=(phase+(i/3f))%1f;
+     int alpha=Math.max(0,Math.min(255,Math.round(95f*(1f-t))));
+     p.setColor((0xfffb7185&0xffffff)|(alpha<<24));
+     p.setStrokeWidth(NativeUI.dp(getContext(),2.2f)*(1.2f-0.6f*t));
+     canvas.drawCircle(cx,cy,NativeUI.dp(getContext(),50)+maxR*t,p);
+    }
+   }
+  }
 }

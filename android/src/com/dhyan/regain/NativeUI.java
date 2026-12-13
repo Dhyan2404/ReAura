@@ -23,10 +23,10 @@ final class NativeUI {
  static Drawable tactileCard(Context c,float radius){
   boolean light=AppAppearance.light(c),bw=AppAppearance.bw(c);
   float r=radius*c.getResources().getDisplayMetrics().density;
-  int lipColor=bw?0xff040406:light?0xffccd9ec:0xff09111d;
-  int top=bw?0xff15161c:light?0xffffffff:0xff1d2b40;
-  int bot=bw?0xff0c0d11:light?0xfff1f6fe:0xff131f31;
-  int rim=bw?0xff2e313b:light?0xffe4ecf9:0xff2f4460;
+  int lipColor=bw?0xff030305:light?0xffc6d4ea:0xff070d16;
+  int top=bw?0xff1a1c26:light?0xffffffff:0xff212f46;
+  int bot=bw?0xff0c0e13:light?0xfff0f5fd:0xff121b2b;
+  int rim=bw?0xff323644:light?0xffdfe8f8:0xff334866;
   GradientDrawable lip=new GradientDrawable();lip.setColor(lipColor);lip.setCornerRadius(r);
   GradientDrawable face=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,bot});
   face.setCornerRadius(r);face.setStroke(dp(c,1),rim);
@@ -57,7 +57,29 @@ final class NativeUI {
    return false;
   });
  }
- static Drawable glass(Context c,int color,float radius,int kind){if((kind==LiquidSurface.CARD||kind==LiquidSurface.HERO)&&!(c instanceof MainActivity))return materialPanel(c,color,radius,kind==LiquidSurface.HERO?223:234);return AppAppearance.reduceTransparency(c)?panel(c,color,radius):new LiquidSurface(c,color,radius,kind);}
+ static Drawable solidHeroGradient(Context c){
+  boolean light=AppAppearance.light(c),bw=AppAppearance.bw(c);
+  float r=24*c.getResources().getDisplayMetrics().density;
+  GradientDrawable lip=new GradientDrawable();lip.setColor(bw?0xff030907:light?0xffbad8cb:0xff06120f);lip.setCornerRadius(r);
+  GradientDrawable face=new GradientDrawable(GradientDrawable.Orientation.TL_BR,bw?new int[]{0xff0e2920,0xff0e131b,0xff090b10}:light?new int[]{0xffe1f6ec,0xffedf6ff}:new int[]{0xff12362b,0xff14253d,0xff0f1826});
+  face.setCornerRadius(r);face.setStroke(dp(c,1.2f),bw?0xff235241:light?0xffb5decb:0xff2b5c4d);
+  LayerDrawable layers=new LayerDrawable(new Drawable[]{lip,face});
+  layers.setLayerInset(1,0,0,0,dp(c,3));
+  return layers;
+ }
+ static Drawable solidDockGradient(Context c,float radius){
+  boolean light=AppAppearance.light(c),bw=AppAppearance.bw(c);
+  float r=radius*c.getResources().getDisplayMetrics().density;
+  GradientDrawable gd=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,bw?new int[]{0xff181a22,0xff0b0c10}:light?new int[]{0xffffffff,0xffeaf1fb}:new int[]{0xff1d2c42,0xff111b2a});
+  gd.setCornerRadius(r);gd.setStroke(dp(c,1),bw?0xff343846:light?0xffd0deef:0xff344a68);
+  return gd;
+ }
+ static Drawable glass(Context c,int color,float radius,int kind){
+  if(kind==LiquidSurface.HERO)return solidHeroGradient(c);
+  if(kind==LiquidSurface.DOCK)return solidDockGradient(c,radius);
+  if(kind==LiquidSurface.SHEET||kind==LiquidSurface.CARD)return tactileCard(c,radius);
+  return materialPanel(c,color,radius,kind==LiquidSurface.CAPSULE?255:236);
+ }
  static Drawable materialPanel(Context c,int color,float radius,int opacity){return panel(c,AppAppearance.reduceTransparency(c)?color:(color&0xffffff)|(opacity<<24),radius);}
  /** Raised 3D tactile push-button with physical bottom lip & focus states. */
  static Drawable liquidButton(Context c,boolean primary){
@@ -118,9 +140,9 @@ final class NativeUI {
    return;
   }
   int rtl=view.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL?-1:1;
-  view.setTranslationX(direction*rtl*dp(view.getContext(),28));view.setAlpha(.82f);
-  view.animate().translationX(0).alpha(1).setDuration(260)
-   .setInterpolator(new android.view.animation.PathInterpolator(.22f,1.06f,.36f,1f))
+  view.setTranslationX(direction*rtl*dp(view.getContext(),16));view.setAlpha(.92f);
+  view.animate().translationX(0).alpha(1).setDuration(145)
+   .setInterpolator(new android.view.animation.DecelerateInterpolator(1.3f))
    .withEndAction(settled).start();
  }
  static class Scene extends Drawable {
@@ -193,15 +215,46 @@ final class NativeUI {
    else {c.drawCircle(12,12,8,p);c.drawLine(12,8,12,16,p);c.drawLine(8,12,16,12,p);}c.restore();
   }
  }
+ static void attach3DCoinSpin(View v){
+  if(v==null)return;
+  v.setCameraDistance(8000f);
+  v.setOnClickListener(view->{
+   view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+   view.animate().cancel();
+   view.animate().rotationYBy(360f).scaleX(1.07f).scaleY(1.07f).setDuration(460).withEndAction(()->
+    view.animate().scaleX(1f).scaleY(1f).setDuration(180).start()
+   ).start();
+  });
+ }
  static class Medal extends View {
   final Paint p=new Paint(3);final int hours;final boolean earned;
-  Medal(Context c,int h,boolean e){super(c);hours=h;earned=e;setContentDescription(h+" focused hours · "+(e?"earned":"locked"));}
-  protected void onDraw(Canvas c){float w=getWidth(),h=getHeight(),r=Math.min(w,h)*.31f,x=w/2,y=h*.43f;
-   p.setColor(0x0d513b93);c.drawOval(x-r,y+r*.9f,x+r,y+r*1.14f,p);
-   Path ribbon=new Path();ribbon.moveTo(x-r*.64f,y);ribbon.lineTo(x-r*.85f,y+r*1.17f);ribbon.lineTo(x-r*.3f,y+r*.96f);ribbon.lineTo(x,y+r*1.3f);ribbon.lineTo(x+r*.2f,y);ribbon.close();p.setColor(earned?0xffaa8de7:0xffdcd9e5);c.drawPath(ribbon,p);
-   p.setShader(new LinearGradient(x-r,y-r,x+r,y+r,earned?new int[]{0xfffff4c9,0xffbb8032,0xffffe29b,0xffb47a31}:new int[]{0xfff4f1fa,0xffc4bcd9,0xffefebf7,0xffada2c5},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r,p);p.setShader(null);
-   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(r*.035f);p.setColor(0x99ffffff);c.drawCircle(x,y,r*.87f,p);c.drawCircle(x,y,r*.76f,p);p.setStyle(Paint.Style.FILL);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(font(getContext(),true));p.setTextSize(r*.46f);p.setColor(earned?0xff724619:0xff766788);c.drawText(String.valueOf(hours),x,y+r*.06f,p);p.setTextSize(r*.18f);c.drawText("FOCUSED HOURS",x,y+r*.34f,p);
-   p.setColor(earned?VIOLET:MUTED);p.setTextSize(Math.min(14,r*.23f));c.drawText(earned?"Achievement unlocked":"Your next chapter",x,h*.97f,p);
+  Medal(Context c,int h,boolean e){super(c);hours=h;earned=e;setContentDescription(h+" focused hours · "+(e?"earned":"locked"));setCameraDistance(8000f);}
+  protected void onDraw(Canvas c){float w=getWidth(),h=getHeight(),r=Math.min(w,h)*.33f,x=w/2,y=h*.43f;
+   float depth=dp(getContext(),4.5f);
+   // Soft contact shadow + 3D extruded metallic coin side thickness
+   p.setColor(0x3a000000);c.drawOval(x-r*1.04f,y+r*.88f,x+r*1.04f,y+r*1.18f,p);
+   Path ribbon=new Path();ribbon.moveTo(x-r*.62f,y);ribbon.lineTo(x-r*.86f,y+r*1.20f);ribbon.lineTo(x-r*.32f,y+r*.96f);ribbon.lineTo(x,y+r*1.30f);ribbon.lineTo(x+r*.22f,y);ribbon.close();p.setColor(earned?(hours>=100?0xff10b981:hours>=25?0xff6366f1:0xffd97706):0xff333846);c.drawPath(ribbon,p);
+   p.setColor(earned?(hours>=100?0xff6d4412:hours>=25?0xff525866:0xff5c3317):0xff222630);
+   c.drawCircle(x+depth*.45f,y+depth,r,p);
+
+   // Outer beveled metallic rim
+   int[] rimColors=earned?(hours>=100?new int[]{0xfffff7d6,0xffd99b32,0xffffe49e,0xff9e6518,0xfffff7d6}:hours>=25?new int[]{0xffffffff,0xff9ca3af,0xffe5e7eb,0xff64748b,0xffffffff}:new int[]{0xfffecba1,0xffb45309,0xfffdba74,0xff78350f,0xfffecba1}):new int[]{0xff4b5563,0xff27272a,0xff3f3f46,0xff18181b,0xff4b5563};
+   p.setShader(new SweepGradient(x,y,rimColors,null));c.drawCircle(x,y,r,p);p.setShader(null);
+
+   // Recessed inner metallic coin basin with diagonal studio light
+   p.setShader(new RadialGradient(x-r*.28f,y-r*.30f,r*1.2f,earned?(hours>=100?new int[]{0xfffff7cf,0xfff5c451,0xffb87821}:hours>=25?new int[]{0xfff8fafc,0xffcbd5e1,0xff64748b}:new int[]{0xfffef0d6,0xffe08e45,0xff8c4819}):new int[]{0xff374151,0xff1f2937,0xff111827},null,Shader.TileMode.CLAMP));
+   c.drawCircle(x,y,r*.84f,p);p.setShader(null);
+
+   // Embossed 3D inner catchlight ring
+   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(getContext(),1.2f));p.setColor(earned?0xbaffffff:0x30ffffff);c.drawCircle(x,y,r*.84f,p);
+   p.setColor(earned?0x66451a03:0x44000000);c.drawCircle(x,y,r*.71f,p);
+
+   p.setStyle(Paint.Style.FILL);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(font(getContext(),true));
+   p.setTextSize(r*.44f);
+   p.setColor(0x55000000);c.drawText(String.valueOf(hours),x,y+r*.09f+dp(getContext(),1.2f),p);
+   p.setColor(earned?(hours>=25&&hours<100?0xff0f172a:0xff451a03):0xff9ca3af);c.drawText(String.valueOf(hours),x,y+r*.09f,p);
+   p.setTextSize(r*.16f);c.drawText("FOCUSED HOURS",x,y+r*.36f,p);
+   p.setColor(earned?0xff34d399:MUTED);p.setTextSize(Math.min(14,r*.22f));c.drawText(earned?"Unlocked · Tap 3D spin":"Your next chapter",x,h*.97f,p);
   }
  }
 }

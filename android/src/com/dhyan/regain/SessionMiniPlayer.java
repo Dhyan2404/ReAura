@@ -22,7 +22,7 @@ final class SessionMiniPlayer extends LinearLayout {
   words.addView(title);words.addView(clock);addView(words,new LayoutParams(0,dp(48),1));
   words.setContentDescription("Open focus session");words.setFocusable(true);words.setOnClickListener(v->open.run());icon.setOnClickListener(v->open.run());
   play=control("Ⅱ","Pause session");addView(play,new LayoutParams(dp(48),dp(48)));play.setOnClickListener(v->pause.run());
-  setBackground(NativeUI.glass(app,AppAppearance.surface(app),28,LiquidSurface.DOCK));setVisibility(GONE);tabs.setVisibility(GONE);
+  setBackground(NativeUI.solidDockGradient(app,28));setElevation(dp(8));setVisibility(GONE);tabs.setVisibility(GONE);
  }
  private int dp(float n){return NativeUI.dp(app,n);}
  private Button control(String value,String label){

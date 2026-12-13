@@ -392,3 +392,62 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}button:di
   background: rgba(16, 185, 129, 0.16);
 }
 .bg-preset-pill small { opacity: 0.72; font-size: 11px; }
+/* Solid satin gradients & true 3D metallic coin medals (zero milky glass washout) */
+.liquid-surface, #main .card, .goal, .clock, .checklist, .sidebar.liquid-surface, .topline.liquid-surface {
+  background: linear-gradient(155deg, #171a24, #0c0e14) !important;
+  border: 1px solid #2b3040 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 32px rgba(0, 0, 0, 0.45) !important;
+}
+#main .v4-hero, html:root #main .v4-hero.liquid-ready, html:root #main .v4-hero:not(.liquid-ready) {
+  background: linear-gradient(145deg, #0d2b22, #0d121b 58%, #090b10) !important;
+  border: 1px solid #245746 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: inset 0 1px 0 rgba(110, 231, 183, 0.22), 0 18px 42px rgba(0, 0, 0, 0.55) !important;
+}
+[data-theme=light] .liquid-surface, [data-theme=light] #main .card, [data-theme=light] .sidebar.liquid-surface, [data-theme=light] .topline.liquid-surface {
+  background: linear-gradient(160deg, #ffffff, #eef4fc) !important;
+  border-color: #d0deef !important;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08) !important;
+}
+[data-theme=light] #main .v4-hero, [data-theme=light] html:root #main .v4-hero.liquid-ready {
+  background: linear-gradient(145deg, #ddf6eb, #eef6ff) !important;
+  border-color: #b4e2ce !important;
+}
+#mobile-nav.liquid-surface {
+  background: linear-gradient(180deg, #181b24, #0b0c10) !important;
+  border: 1px solid #303545 !important;
+  backdrop-filter: none !important;
+}
+[data-theme=light] #mobile-nav.liquid-surface {
+  background: linear-gradient(180deg, #ffffff, #e8f0fb) !important;
+}
+.medal-card {
+  perspective: 800px;
+}
+.medal-object {
+  transform-style: preserve-3d;
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.medal-card:hover .medal-object, .medal-card:active .medal-object {
+  transform: rotateY(28deg) rotateX(10deg) scale(1.06);
+}
+.medal-disc {
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 240, 0.85),
+    inset 0 -5px 8px rgba(80, 42, 10, 0.72),
+    0 5px 0 #70471e,
+    0 16px 24px rgba(0, 0, 0, 0.55) !important;
+  position: relative;
+  overflow: hidden;
+}
+.medal-object.silver .medal-disc {
+  background: linear-gradient(135deg, #ffffff, #9ca3af 38%, #f3f4f6 56%, #64748b 82%, #e2e8f0) !important;
+  box-shadow: inset 0 2px 4px #fff, inset 0 -5px 8px #334155, 0 5px 0 #475569, 0 16px 24px rgba(0, 0, 0, 0.5) !important;
+}
+.medal-object.bronze .medal-disc {
+  background: linear-gradient(135deg, #fed7aa, #b45309 36%, #fdba74 56%, #78350f 82%, #f59e0b) !important;
+  box-shadow: inset 0 2px 4px #ffedd5, inset 0 -5px 8px #451a03, 0 5px 0 #5c280a, 0 16px 24px rgba(0, 0, 0, 0.5) !important;
+}

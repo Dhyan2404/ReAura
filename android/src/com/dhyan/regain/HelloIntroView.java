@@ -606,6 +606,12 @@ final class HelloIntroView extends FrameLayout {
     float rGlow = rawStroke * 1.15f;
     tipPaint.setColor(0x44ffffff);
     canvas.drawCircle(tipPos[0], tipPos[1], rGlow, tipPaint);
+    tipPaint.setColor(0xaa34d399);
+    for (int sp = 0; sp < 5; sp++) {
+     float ang = (progress * 18f) + sp * 1.25f;
+     float dist = rawStroke * (0.9f + sp * 0.45f);
+     canvas.drawCircle(tipPos[0] + (float) Math.cos(ang) * dist, tipPos[1] + (float) Math.sin(ang) * dist, rawStroke * (0.20f - sp * 0.025f), tipPaint);
+    }
     tipPaint.setColor(0xe6ffffff);
     canvas.drawCircle(tipPos[0], tipPos[1], rawStroke * 0.36f, tipPaint);
     // Crisp 4-point lens sparkle on nib

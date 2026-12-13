@@ -14,7 +14,7 @@ import {
   buildLocalWeeklyStudyPlan
 } from '../shared/jee-syllabus.js';
 import { buildLeaderboardData, pickSpotlightUsers, leaderboardHTML } from '../shared/leaderboard-ui.js';
-import { photoStampJournalHTML, studyDayQuote, addPhotoStamp, getDayPhotoStamps, removePhotoStamp } from '../shared/stamps-ui.js';
+import { photoStampJournalHTML, studyDayQuote, addPhotoStamp, getDayPhotoStamps, removePhotoStamp, todayStampKey } from '../shared/stamps-ui.js';
 import { mergeLeaderboardEntries, publishAndFetchGlobalLeaderboard } from '../shared/global-leaderboard-service.js';
 import { BG_PRESETS, getBgState, setBgPreset, setBgDim, wallpaperPickerHTML } from '../shared/bg-wallpaper.js';
 import { loadToolsState, saveToolsState, daysUntilExam, defaultToolsState } from '../shared/todo-ai-ui.js';
@@ -186,9 +186,10 @@ test('pickSpotlightUsers & leaderboardHTML display only Most Time Focused and Mo
 });
 
 test('photoStampJournalHTML & storage manage photo study stamps, quote, and certified seal', () => {
-  const day = '2099-12-03';
+  const day = todayStampKey();
   const mem = new Map();
   globalThis.localStorage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
+  assert.equal(addPhotoStamp('2020-01-01', { dataUrl: 'data:image/jpeg;base64,abc', durationMs: 3600000 }), null);
   const added = addPhotoStamp(day, { dataUrl: 'data:image/jpeg;base64,abc', durationMs: 3600000 });
   assert.ok(added && getDayPhotoStamps(day).length === 1);
   const html = photoStampJournalHTML(451, day, 60);

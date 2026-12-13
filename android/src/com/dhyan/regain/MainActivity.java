@@ -8,7 +8,7 @@ public class MainActivity extends Activity {
  private long testEndMs=0;
  private final Set<String> testSubs=new LinkedHashSet<>(Arrays.asList("Physics","Chemistry","Maths")),testBranches=new LinkedHashSet<>(),testChapterIds=new LinkedHashSet<>(),testSubtopicIds=new LinkedHashSet<>(),runVisited=new HashSet<>(),runMarked=new HashSet<>();
  private final Map<String,String> runAnswers=new HashMap<>();
- private JSONObject activePaper=null,lastTestAttempt=null;private TextView allUsageTotal;private long usageRevision=-1;private final Map<String,TextView> usageLabels=new HashMap<>();private TextView timerText,activityText,syncText,timerCaption,updateBadge;private LinearLayout updatePill;private String updateTag="",updateUrl="",updateNotes="";private boolean updateChecked=false;private Button toggle,finish;private GoalHero hero;private JSONObject shownTimer;private AlertDialog dialog;private final Handler h=new Handler(Looper.getMainLooper());private final ExecutorService io=Executors.newSingleThreadExecutor();private long lastHero=0;private String uiSignature="";private long signatureRevision=-1;private String signatureScope="",cachedSignature="";private boolean returningToApp=false;private android.media.MediaPlayer sound;private final AmbientSound ambience=new AmbientSound();
+ private JSONObject activePaper=null,lastTestAttempt=null;private TextView allUsageTotal;private long usageRevision=-1;private final Map<String,TextView> usageLabels=new HashMap<>();private TextView timerText,activityText,syncText,timerCaption,updateBadge;private LinearLayout updatePill;private String updateTag="",updateUrl="",updateNotes="";private boolean updateChecked=false;private Button toggle,finish;private GoalHero hero;private JSONObject shownTimer;private AlertDialog dialog;private final Handler h=new Handler(Looper.getMainLooper());private final ExecutorService io=Executors.newSingleThreadExecutor(),netPool=Executors.newCachedThreadPool();private long lastHero=0;private String uiSignature="";private long signatureRevision=-1;private String signatureScope="",cachedSignature="";private boolean returningToApp=false;private android.media.MediaPlayer sound;private final AmbientSound ambience=new AmbientSound();
  int INK=NativeUI.INK,MUTED=NativeUI.MUTED,GREEN=NativeUI.VIOLET,BG=NativeUI.GROUND;private LinearLayout sharedUsageList;private String usageKeys="";private long renderGeneration=0;private TextView checklistSummary;private ProgressBar checklistProgress;private String renderedPage="";private final Map<String,Integer> pageScroll=new HashMap<>();
  int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}interface Work{void run()throws Exception;}void act(Work w){try{w.run();}catch(Exception e){toast(e.getMessage());}}void toast(String text){Toast.makeText(this,text==null?"Please try again.":text,Toast.LENGTH_LONG).show();}
  @Override public void onCreate(Bundle b){super.onCreate(b);s=NativeStore.get(this);engine=FocusToolsService.engine(this);cloud=NativeCloud.get(s);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);page=getIntent().getStringExtra("page");if("Tests".equals(page))page="Blocking";if(page==null||!Arrays.asList("Today","Blocking","Planner","Activity","Settings").contains(page))page="Today";render();engine.publish();FocusToolsService.ensure(this);Runnable afterIntro=()->{if(!handleIncomingPdfIntent(getIntent())&&!s.prefs.getBoolean("onboardingSeen",false)&&!cloud.isGoogleSignedIn())h.post(this::googleLoginDialog);else if(!s.prefs.getBoolean("permPromptSeen",false)&&(!blockingEnabled()||!UsageReader.allowed(this)||!Settings.canDrawOverlays(this)||(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)))h.post(this::startupPermissionsDialog);};if(!s.prefs.getBoolean("helloIntroSeen",false)){s.prefs.edit().putBoolean("helloIntroSeen",true).apply();h.post(()->showHelloIntro(afterIntro));}else afterIntro.run();checkAppUpdate();}
@@ -59,12 +59,12 @@ public class MainActivity extends Activity {
   int count=TimetableImporter.importPdf(this,s,bytes,batch);
   runOnUiThread(()->{engine.publish();ReminderReceiver.schedule(this);render();toast("Imported ONLY batch "+batch+" ("+count+" days).");});
  }
- @Override public void onResume(){super.onResume();visible=true;h.removeCallbacks(pulse);if(s!=null){engine.tick();if(s.prefs.getBoolean("cloud",false))io.execute(()->{try{cloud.sync(true);publishGlobalStatsSync();runOnUiThread(()->{if(visible){engine.tick();render();}});}catch(Exception ignored){}});}if(returningToApp&&activePaper!=null){if(testSwitchWarnings>=3){toast("Test auto-submitted due to 3 app switches (Proctor Lock).");submitNtaPaper();returningToApp=false;return;}toast("Proctor Warning "+testSwitchWarnings+"/3: Do not switch apps during an active NTA test!");}if(returningToApp&&s!=null&&!(dialog!=null&&dialog.isShowing()))render();returningToApp=false;h.post(pulse);consumePendingGoogleAuth();}
+ @Override public void onResume(){super.onResume();visible=true;h.removeCallbacks(pulse);if(s!=null){engine.tick();RingerManager.sync(this);netPool.execute(this::publishGlobalStatsSync);if(s.prefs.getBoolean("cloud",false))io.execute(()->{try{cloud.sync(true);runOnUiThread(()->{if(visible){engine.tick();render();}});}catch(Exception ignored){}});}if(returningToApp&&activePaper!=null){if(testSwitchWarnings>=3){toast("Test auto-submitted due to 3 app switches (Proctor Lock).");submitNtaPaper();returningToApp=false;return;}toast("Proctor Warning "+testSwitchWarnings+"/3: Do not switch apps during an active NTA test!");}if(returningToApp&&s!=null&&!(dialog!=null&&dialog.isShowing()))render();returningToApp=false;h.post(pulse);consumePendingGoogleAuth();}
  @Override protected void onUserLeaveHint(){super.onUserLeaveHint();if(activePaper!=null)testSwitchWarnings++;}
  @Override public void onMultiWindowModeChanged(boolean isInMultiWindowMode){super.onMultiWindowModeChanged(isInMultiWindowMode);if(activePaper!=null&&isInMultiWindowMode){toast("Split-screen is disabled during NTA tests!");render();}}
  @Override public void onPause(){returningToApp=true;visible=false;h.removeCallbacks(pulse);if(FocusToolsService.superBatterySaver(this)){ReminderReceiver.schedule(this);GoalWidget.updateAll(this);if(cloud!=null&&s!=null&&s.prefs.getBoolean("cloud",false)){CountDownLatch latch=new CountDownLatch(1);io.execute(()->{try{cloud.sync(false);}catch(Exception ignored){}finally{latch.countDown();}});try{latch.await(1200,TimeUnit.MILLISECONDS);}catch(InterruptedException ignored){}}FocusToolsService.stop(this);}super.onPause();}
  void syncCloudNow(){if(cloud!=null&&s!=null&&s.prefs.getBoolean("cloud",false))io.execute(()->{try{cloud.sync(false);}catch(Exception ignored){}});}
- @Override public void onDestroy(){h.removeCallbacks(pulse);io.shutdownNow();if(sound!=null)sound.release();ambience.stop();super.onDestroy();}
+ @Override public void onDestroy(){h.removeCallbacks(pulse);io.shutdownNow();netPool.shutdownNow();if(sound!=null)sound.release();ambience.stop();super.onDestroy();}
  LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
  TextView text(String label,int size,int color){TextView t=new TextView(this);t.setText(label);t.setTextSize(size);t.setTextColor(color);t.setFontFeatureSettings("tnum");t.setIncludeFontPadding(false);t.setTypeface(NativeUI.font(this,false));return t;}
  TextView heading(LinearLayout parent,String title){TextView t=text(title,20,INK);t.setTypeface(NativeUI.font(this,true));if(Build.VERSION.SDK_INT>=28)t.setAccessibilityHeading(true);t.setPadding(0,dp(2),0,dp(12));parent.addView(t);return t;}
@@ -126,19 +126,9 @@ public class MainActivity extends Activity {
    shellTitle.animate().alpha(1f).translationY(0f).setDuration(220).start();
   }else shellTitle.setText(nextTitle);
   nav.select(page);updateDockTimer(s.timer());
-  if("Blocking".equals(page))blocking();else if("Planner".equals(page))planner();else if("Activity".equals(page))activity();else if("Settings".equals(page))settings();else today();root.requestApplyInsets();animateCardCascade();final int restore=pageScroll.containsKey(page)?pageScroll.get(page):0;final long generation=renderGeneration;scroll.post(()->{if(generation==renderGeneration){scroll.scrollTo(0,restore);refreshTileOptics();nav.refreshBackdrop();}});renderedPage=page;uiSignature=signature();NativeUI.slideTab(content,slide,()->{refreshTileOptics();nav.refreshBackdrop();});
+  if("Blocking".equals(page))blocking();else if("Planner".equals(page))planner();else if("Activity".equals(page))activity();else if("Settings".equals(page))settings();else today();root.requestApplyInsets();final int restore=pageScroll.containsKey(page)?pageScroll.get(page):0;final long generation=renderGeneration;scroll.post(()->{if(generation==renderGeneration){scroll.scrollTo(0,restore);refreshTileOptics();nav.refreshBackdrop();}});renderedPage=page;uiSignature=signature();NativeUI.slideTab(content,slide,()->{refreshTileOptics();nav.refreshBackdrop();});
  }
- void animateCardCascade(){
-  if(content==null||!NativeUI.motion(this))return;
-  int max=Math.min(7,content.getChildCount());
-  for(int i=0;i<max;i++){
-   View child=content.getChildAt(i);
-   child.setAlpha(0.25f);child.setTranslationY(dp(14));child.setScaleX(0.97f);child.setScaleY(0.97f);
-   child.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-    .setStartDelay(i*38L).setDuration(290)
-    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.3f)).start();
-  }
- }
+ void animateCardCascade(){}
 
  private boolean musicDock(){return getSharedPreferences("appearance",0).getBoolean("musicDock",true);}
  private void updateDockTimer(JSONObject timer){
@@ -235,11 +225,19 @@ public class MainActivity extends Activity {
    sound.prepare();sound.start();
   }catch(Exception ignored){}
  }
- void triggerAshToGoal(long sessionMs){
-  if(stage!=null&&timerCard!=null&&hero!=null){
-   playAssetSfx("media/complete.mp3");
-   AshToGoalOverlay.play(stage,timerCard,hero,sessionMs);
-  }
+ void triggerAshToGoal(long sessionMs,RectF srcRect){
+  playAssetSfx("media/complete.mp3");
+  long goalMs=s.settings().optInt("dailyGoal",120)*60000L;
+  boolean goalComplete=s.studied(true)>=goalMs;
+  if(scroll!=null)scroll.smoothScrollTo(0,0);
+  h.postDelayed(()->AshToGoalOverlay.play(this,srcRect,timerCard,hero,Math.max(1000L,sessionMs),goalComplete),110);
+ }
+ RectF captureTimerWindowRect(){
+  if(timerCard==null||timerCard.getWidth()<=0)return null;
+  int[] dLoc=new int[2],tLoc=new int[2];
+  getWindow().getDecorView().getLocationInWindow(dLoc);
+  timerCard.getLocationInWindow(tLoc);
+  return new RectF(tLoc[0]-dLoc[0],tLoc[1]-dLoc[1],tLoc[0]-dLoc[0]+timerCard.getWidth(),tLoc[1]-dLoc[1]+timerCard.getHeight());
  }
  private void invalidateGlass(View view){
   if(view.getBackground() instanceof LiquidSurface)view.invalidate();
@@ -257,7 +255,7 @@ public class MainActivity extends Activity {
   timerText=text(J.clock(t==null?("stopwatch".equals(mode)?0:s.settings().optInt("focusMinutes",25)*60000L):TimerMath.value(t,SyncClock.now())),48,INK);timerText.setGravity(Gravity.CENTER);timerText.setTypeface(NativeUI.font(this,true));timerText.setLetterSpacing(-.025f);timerText.setPadding(0,dp(8),0,dp(2));timerText.setMaxLines(1);timerText.setAutoSizeTextTypeUniformWithConfiguration(30,48,1,android.util.TypedValue.COMPLEX_UNIT_SP);timerCard.addView(timerText,new LinearLayout.LayoutParams(-1,-2));
   timerCaption=note(timerCard,t==null?s.prefs.getString("sessionTag","Self study"):t.optString("pauseReason",t.optString("tag","Self study")));timerCaption.setGravity(17);timerCaption.setTextSize(13);timerCaption.setPadding(0,dp(2),0,dp(4));if(t==null){timerText.setContentDescription("Session duration. Tap to change");timerText.setOnClickListener(v->editFocusDuration());timerCaption.setContentDescription("Session tag. Tap to change");timerCaption.setOnClickListener(v->editSessionTag());}
   toggle=button(timerCard,t==null?"Start focusing":t.optBoolean("running")?"Pause session":"Continue session",()->{if(s.timer()==null){engine.start(mode,s.settings().optInt("focusMinutes",25),"Focus",s.prefs.getString("sessionTag","Self study"));playAssetSfx("media/start.wav");}else engine.toggle();GoalWidget.updateAll(this);syncCloudNow();render();},true);toggle.setCompoundDrawablePadding(dp(8));toggle.setEnabled(!GoalProjection.protectedTimer(t,SyncClock.now()));
-  if(t!=null){finish=button(timerCard,"Finish & save",()->{final long doneMs=TimerMath.credit(t,SyncClock.now());final boolean wasFocus="focus".equals(t.optString("mode"));engine.finish(false);GoalWidget.updateAll(this);syncCloudNow();io.execute(this::publishGlobalStatsSync);render();if(wasFocus&&stage!=null)stage.post(()->triggerAshToGoal(doneMs));},false);finish.setEnabled(!GoalProjection.protectedTimer(t,SyncClock.now()));}
+  if(t!=null){finish=button(timerCard,"Finish & save",()->{final long rawDone=TimerMath.credit(t,SyncClock.now());final long doneMs=rawDone>0?rawDone:Math.max(1000L,t.optLong("elapsedMs"));final boolean wasFocus="focus".equals(t.optString("mode"));final RectF srcRect=captureTimerWindowRect();engine.finish(false);GoalWidget.updateAll(this);syncCloudNow();netPool.execute(this::publishGlobalStatsSync);render();if(wasFocus)triggerAshToGoal(doneMs,srcRect);},false);finish.setEnabled(!GoalProjection.protectedTimer(t,SyncClock.now()));}
   if(t!=null&&!Settings.canDrawOverlays(this))button(timerCard,"Enable floating timer",()->startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()))),false);
   LinearLayout monitor=card();heading(monitor,"Focus awareness");activityText=note(monitor,"");if(!UsageReader.allowed(this))button(monitor,"Enable Usage access",()->startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)),true);actionRow(monitor,"Activity & daily usage","See app categories and time spent",()->{page="Activity";render();});updateActivity();
   checklist();
@@ -660,7 +658,7 @@ public class MainActivity extends Activity {
  }
  static void updateLabel(TextView view,String value){if(view!=null&&!android.text.TextUtils.equals(view.getText(),value))view.setText(value);}
 
- final Runnable pulse=new Runnable(){public void run(){try{if(!signature().equals(uiSignature)&&!(dialog!=null&&dialog.isShowing())){int y=scroll.getScrollY();render();scroll.post(()->scroll.scrollTo(0,y));}JSONObject t=s.timer();updateDockTimer(t);if(timerText!=null){if((t==null)!=(shownTimer==null)&&!(dialog!=null&&dialog.isShowing())){final long doneMs=(shownTimer!=null&&"focus".equals(shownTimer.optString("mode")))?TimerMath.credit(shownTimer,SyncClock.now()):0L;render();if(doneMs>0&&stage!=null)stage.post(()->triggerAshToGoal(doneMs));}else if(t!=null){updateLabel(timerText,TimerMath.clock(t,SyncClock.now()));updateLabel(toggle,t.optBoolean("running")?"Pause session":"Continue session");updateLabel(timerCaption,t.optBoolean("autoPaused")?t.optString("pauseReason"):t.optString("tag","Self study")+" · "+(t.optBoolean("running")?"in progress":"paused"));}}if(toggle!=null)toggle.setEnabled(!GoalProjection.protectedTimer(t,SyncClock.now()));if(finish!=null)finish.setEnabled(!GoalProjection.protectedTimer(t,SyncClock.now()));if(SyncClock.now()-lastHero>10000)refreshHero();if(FocusToolsService.superBatterySaver(MainActivity.this)){engine.tick();}updateActivity();if(syncText!=null)updateLabel(syncText,s.prefs.getString("syncStatus","Sync is off · saved on this phone"));}catch(Exception ignored){}h.postDelayed(this,1000);}};
+ final Runnable pulse=new Runnable(){public void run(){try{if(!signature().equals(uiSignature)&&!(dialog!=null&&dialog.isShowing())){int y=scroll.getScrollY();render();scroll.post(()->scroll.scrollTo(0,y));}JSONObject t=s.timer();updateDockTimer(t);RingerManager.sync(MainActivity.this);if(timerText!=null){if((t==null)!=(shownTimer==null)&&!(dialog!=null&&dialog.isShowing())){final long doneMs=(shownTimer!=null&&"focus".equals(shownTimer.optString("mode")))?Math.max(1000L,TimerMath.credit(shownTimer,SyncClock.now())):0L;final RectF srcRect=captureTimerWindowRect();render();if(doneMs>0)triggerAshToGoal(doneMs,srcRect);}else if(t!=null){updateLabel(timerText,TimerMath.clock(t,SyncClock.now()));updateLabel(toggle,t.optBoolean("running")?"Pause session":"Continue session");updateLabel(timerCaption,t.optBoolean("autoPaused")?t.optString("pauseReason"):t.optString("tag","Self study")+" · "+(t.optBoolean("running")?"in progress":"paused"));}}if(toggle!=null)toggle.setEnabled(!GoalProjection.protectedTimer(t,SyncClock.now()));if(finish!=null)finish.setEnabled(!GoalProjection.protectedTimer(t,SyncClock.now()));if(SyncClock.now()-lastHero>10000)refreshHero();if(FocusToolsService.superBatterySaver(MainActivity.this)){engine.tick();}updateActivity();if(syncText!=null)updateLabel(syncText,s.prefs.getString("syncStatus","Sync is off · saved on this phone"));}catch(Exception ignored){}h.postDelayed(this,1000);}};
  static String categoryLabel(String value){return "study".equals(value)?"Study":"productive".equals(value)?"Productive":"distraction".equals(value)?"Distracting":"communication".equals(value)?"Communication":"neutral".equals(value)?"Neutral":"Unclassified";}
  void updateActivity(){
   if(allUsageTotal!=null&&usageRevision!=s.revision){
@@ -776,6 +774,8 @@ public class MainActivity extends Activity {
   LinearLayout pdfRow=pair(pdfCard);
   button(half(pdfRow,false),"Upload Timetable PDF",()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/pdf").addCategory(Intent.CATEGORY_OPENABLE),47),true);
   button(half(pdfRow,true),"Batch: "+batch,()->textDialog("Timetable batch code",batch,30,code->{TimetableImporter.setBatchCode(this,code);render();toast("Batch updated to "+TimetableImporter.batchCode(this));}),false);
+  String rMode=RingerManager.mode(this),rScope=RingerManager.scope(this);
+  actionRow(pdfCard,"Auto Silent / Vibrate during "+batch+" / classes",("silent".equals(rMode)?"Silent (DND)":"vibrate".equals(rMode)?"Vibrate":"Off")+" · "+("all".equals(rScope)?"All schedules & focus":"Classes only"),()->{page="Settings";settingsFolder="study";render();});
   LinearLayout top=card();heading(top,"A week with room to breathe");note(top,"Repeat tuition and study blocks. Keep breaks between lectures.");
   LinearLayout topBtns=pair(top);
   button(half(topBtns,false),"Create a schedule",()->scheduleEditor(null),true);
@@ -1195,64 +1195,47 @@ public class MainActivity extends Activity {
  }
  void publishGlobalStatsSync(){
   try{
-   if(s==null||cloud==null||(!cloud.isGoogleSignedIn()&&!s.prefs.getBoolean("cloud",false)))return;
-   JSONArray localRows=UsageReader.allowed(this)?UsageReader.read(this,7):new JSONArray();
+   if(s==null||cloud==null)return;
    JSONArray sharedAct=UsageMath.dedupe(s.all("activity")),sessions=s.all("session");
    long totalStudy=0,totalDistract=0;
    for(int i=0;i<sessions.length();i++){JSONObject se=sessions.optJSONObject(i);if(se!=null&&"focus".equals(se.optString("mode")))totalStudy+=Math.max(0,se.optLong("durationMs"));}
-   for(int i=0;i<localRows.length();i++){JSONObject r=localRows.optJSONObject(i);if(r==null)continue;long ms=Math.max(0,r.optLong("durationMs"));String cat=engine.category(r.optString("app"),r.optString("category","unknown"));if("study".equals(cat)||"productive".equals(cat))totalStudy+=ms;else if("distraction".equals(cat))totalDistract+=ms;}
    for(int i=0;i<sharedAct.length();i++){JSONObject r=sharedAct.optJSONObject(i);if(r==null)continue;long ms=Math.max(0,r.optLong("durationMs"));String cat=engine.category(r.optString("app"),r.optString("category","unknown"));if("study".equals(cat)||"productive".equals(cat))totalStudy+=ms;else if("distraction".equals(cat))totalDistract+=ms;}
    long denom=Math.max(1,totalStudy+totalDistract);int score=(int)Math.round(100.0*totalStudy/denom);
    Set<String> sDays=new HashSet<>();
    for(int i=0;i<sessions.length();i++){JSONObject se=sessions.optJSONObject(i);if(se!=null&&"focus".equals(se.optString("mode"))&&se.optLong("durationMs")>=60000L)sDays.add(J.day(se.optLong("endedAt")));}
    int stk=0;long dayMs=SyncClock.now();while(sDays.contains(J.day(dayMs))||(stk==0&&sDays.contains(J.day(dayMs-86400000L)))){if(!sDays.contains(J.day(dayMs)))dayMs-=86400000L;stk++;dayMs-=86400000L;}
-   String myName=s.settings().optString("name",cloud.isGoogleSignedIn()?cloud.googleName():"You");
+   String myName=s.settings().optString("name",cloud.isGoogleSignedIn()?cloud.googleName():"").trim();
+   if(myName.isEmpty())myName=android.os.Build.MODEL;
    cloud.publishGlobalLeaderboard(myName,s.studied(false)/60000L,s.studied(true)/60000L,stk,score,totalDistract/60000L);
   }catch(Exception ignored){}
  }
  void leaderboardView(){
-  LinearLayout spotCard=card();spotCard.setTag("coach_leaderboard");heading(spotCard,"Spotlight Leaderboard");
-  TextView spotNote=note(spotCard,"Syncing live via ntfy.sh + textdb.dev (no Google required)…");
+  LinearLayout spotCard=card();spotCard.setTag("coach_leaderboard");heading(spotCard,"Global Leaderboard (No Google)");
+  TextView spotNote=note(spotCard,"Syncing live global board…");
   LinearLayout spotHost=new LinearLayout(this);spotHost.setOrientation(LinearLayout.VERTICAL);spotCard.addView(spotHost);
   LinearLayout lbBtns=pair(spotCard);
   chip(half(lbBtns,false),"↻ Refresh Global",()->render());
   chip(half(lbBtns,true),"Edit Display Name",()->textDialog("Leaderboard display name",s.settings().optString("name",cloud.isGoogleSignedIn()?cloud.googleName():""),60,nm->{JSONObject st=s.settings();J.set(st,"name",nm);s.put("settings_profile",st);render();}));
   final long gen=renderGeneration;
-  io.execute(()->{
-   JSONArray localRows=UsageReader.allowed(this)?UsageReader.read(this,7):new JSONArray();
+  netPool.execute(()->{
    JSONArray sharedAct=UsageMath.dedupe(s.all("activity")),sessions=s.all("session");
    long totalStudy=0,totalDistract=0;
-   for(int i=0;i<sessions.length();i++){
-    JSONObject se=sessions.optJSONObject(i);if(se==null||!"focus".equals(se.optString("mode")))continue;
-    totalStudy+=Math.max(0,se.optLong("durationMs"));
-   }
-   for(int i=0;i<localRows.length();i++){
-    JSONObject r=localRows.optJSONObject(i);if(r==null)continue;
-    long ms=Math.max(0,r.optLong("durationMs"));if(ms==0)continue;
-    String cat=engine.category(r.optString("app"),r.optString("category","unknown"));
-    if("study".equals(cat)||"productive".equals(cat))totalStudy+=ms;
-    else if("distraction".equals(cat))totalDistract+=ms;
-   }
-   for(int i=0;i<sharedAct.length();i++){
-    JSONObject r=sharedAct.optJSONObject(i);if(r==null)continue;
-    long ms=Math.max(0,r.optLong("durationMs"));if(ms==0)continue;
-    String cat=engine.category(r.optString("app"),r.optString("category","unknown"));
-    if("study".equals(cat)||"productive".equals(cat))totalStudy+=ms;
-    else if("distraction".equals(cat))totalDistract+=ms;
-   }
+   for(int i=0;i<sessions.length();i++){JSONObject se=sessions.optJSONObject(i);if(se==null||!"focus".equals(se.optString("mode")))continue;totalStudy+=Math.max(0,se.optLong("durationMs"));}
+   for(int i=0;i<sharedAct.length();i++){JSONObject r=sharedAct.optJSONObject(i);if(r==null)continue;long ms=Math.max(0,r.optLong("durationMs"));if(ms==0)continue;String cat=engine.category(r.optString("app"),r.optString("category","unknown"));if("study".equals(cat)||"productive".equals(cat))totalStudy+=ms;else if("distraction".equals(cat))totalDistract+=ms;}
    long denom=Math.max(1,totalStudy+totalDistract);int score=(int)Math.round(100.0*totalStudy/denom);
    long totFocusMin=s.studied(false)/60000L,wkMin=s.studied(true)/60000L,distMin=totalDistract/60000L;
    Set<String> sDays=new HashSet<>();
    for(int i=0;i<sessions.length();i++){JSONObject se=sessions.optJSONObject(i);if(se!=null&&"focus".equals(se.optString("mode"))&&se.optLong("durationMs")>=60000L)sDays.add(J.day(se.optLong("endedAt")));}
    int stk=0;long dayMs=SyncClock.now();while(sDays.contains(J.day(dayMs))||(stk==0&&sDays.contains(J.day(dayMs-86400000L)))){if(!sDays.contains(J.day(dayMs)))dayMs-=86400000L;stk++;dayMs-=86400000L;}
-   String myName=s.settings().optString("name",cloud.isGoogleSignedIn()?cloud.googleName():"You");
+   String myName=s.settings().optString("name",cloud.isGoogleSignedIn()?cloud.googleName():"").trim();
+   if(myName.isEmpty())myName=android.os.Build.MODEL;
    JSONArray globalList=new JSONArray();
-   boolean cloudSynced=false;
+   boolean cloudSynced=false;String errNote="";
    try{
     cloud.publishGlobalLeaderboard(myName,totFocusMin,wkMin,stk,score,distMin);
     globalList=cloud.fetchGlobalLeaderboard();
     cloudSynced=globalList.length()>0;
-   }catch(Exception ignored){}
+   }catch(Exception ex){errNote=ex.getMessage()==null?"Offline":ex.getMessage();}
    if(globalList.length()==0){
     globalList.put(J.o("name",myName,"totalMinutes",totFocusMin,"distractMinutes",distMin,"weekMinutes",wkMin,"streak",stk,"focusScore",score,"isSelf",true));
    }
@@ -1263,33 +1246,45 @@ public class MainActivity extends Activity {
     long dm=u.has("distractMinutes")?u.optLong("distractMinutes"):Math.round(u.optLong("totalMinutes")*(100.0-Math.max(1,u.optInt("focusScore",100)))/Math.max(1,u.optInt("focusScore",100)));
     if(worstDist==null||dm>bestD||(dm==bestD&&u.optInt("focusScore",100)<worstDist.optInt("focusScore",100))){bestD=dm;worstDist=u;}
    }
-   final JSONObject fFocus=bestFocus,fDist=worstDist;final long fDistMin=Math.max(0,bestD);final int fCnt=globalList.length();final boolean fSynced=cloudSynced;
+   final JSONObject fFocus=bestFocus,fDist=worstDist;final JSONArray fAll=globalList;final long fDistMin=Math.max(0,bestD);final int fCnt=globalList.length();final boolean fSynced=cloudSynced;final String fErr=errNote;
    runOnUiThread(()->{
     if(isFinishing()||isDestroyed()||gen!=renderGeneration)return;
     spotHost.removeAllViews();
-    spotNote.setText((fSynced?"Live via ntfy.sh + textdb.dev · ":"Offline · local preview · ")+fCnt+" "+(fCnt==1?"person":"people"));
+    spotNote.setText((fSynced?"Live non-Google sync · ":"Offline ("+fErr+") · ")+fCnt+" "+(fCnt==1?"person":"people"));
     if(fFocus!=null){
      String fName=fFocus.optString("name","Student")+(fFocus.optBoolean("isSelf")?" (You)":"");
      long fMin=fFocus.optLong("totalMinutes");
      LinearLayout heroF=new LinearLayout(this);heroF.setOrientation(LinearLayout.VERTICAL);heroF.setPadding(dp(18),dp(16),dp(18),dp(16));
-     GradientDrawable bgF=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0x3424d190,0x1a74b8ff});bgF.setCornerRadius(dp(20));bgF.setStroke(dp(1),0x755beeb5);heroF.setBackground(bgF);
+     GradientDrawable bgF=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff0a2e22,0xff0f1822});bgF.setCornerRadius(dp(20));bgF.setStroke(dp(1.2f),0xff34d399);heroF.setBackground(bgF);
      TextView eF=new TextView(this);eF.setText("MOST TIME FOCUSED");eF.setTextSize(10.5f);eF.setLetterSpacing(0.14f);eF.setTextColor(0xff34d399);eF.setTypeface(NativeUI.font(this,true));
-     TextView nF=new TextView(this);nF.setText(fName);nF.setTextSize(20);nF.setTextColor(INK);nF.setTypeface(NativeUI.font(this,true));nF.setPadding(0,dp(4),0,dp(2));
-     TextView tF=new TextView(this);tF.setText(J.duration(fMin*60000L));tF.setTextSize(30);tF.setTextColor(INK);tF.setTypeface(NativeUI.font(this,true));
-     TextView mF=new TextView(this);mF.setText(fFocus.optInt("focusScore")+"% focus share · "+fFocus.optInt("streak")+"d streak");mF.setTextSize(12.5f);mF.setTextColor(MUTED);mF.setPadding(0,dp(4),0,0);
+     TextView nF=new TextView(this);nF.setText(fName);nF.setTextSize(20);nF.setTextColor(0xffffffff);nF.setTypeface(NativeUI.font(this,true));nF.setPadding(0,dp(4),0,dp(2));
+     TextView tF=new TextView(this);tF.setText(J.duration(fMin*60000L));tF.setTextSize(30);tF.setTextColor(0xffffffff);tF.setTypeface(NativeUI.font(this,true));
+     TextView mF=new TextView(this);mF.setText(fFocus.optInt("focusScore")+"% focus share · "+fFocus.optInt("streak")+"d streak");mF.setTextSize(12.5f);mF.setTextColor(0xffcbd5e1);mF.setPadding(0,dp(4),0,0);
      heroF.addView(eF);heroF.addView(nF);heroF.addView(tF);heroF.addView(mF);
      LinearLayout.LayoutParams lpF=new LinearLayout.LayoutParams(-1,-2);lpF.bottomMargin=dp(12);spotHost.addView(heroF,lpF);
     }
     if(fDist!=null){
      String dName=fDist.optString("name","Student")+(fDist.optBoolean("isSelf")?" (You)":"");
      LinearLayout heroD=new LinearLayout(this);heroD.setOrientation(LinearLayout.VERTICAL);heroD.setPadding(dp(18),dp(16),dp(18),dp(16));
-     GradientDrawable bgD=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0x34ff6478,0x1effb354});bgD.setCornerRadius(dp(20));bgD.setStroke(dp(1),0x75ff8896);heroD.setBackground(bgD);
+     GradientDrawable bgD=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff34111c,0xff16121b});bgD.setCornerRadius(dp(20));bgD.setStroke(dp(1.2f),0xfffb7185);heroD.setBackground(bgD);
      TextView eD=new TextView(this);eD.setText("MOST DISTRACTED PERSON");eD.setTextSize(10.5f);eD.setLetterSpacing(0.14f);eD.setTextColor(0xfffb7185);eD.setTypeface(NativeUI.font(this,true));
-     TextView nD=new TextView(this);nD.setText(dName);nD.setTextSize(20);nD.setTextColor(INK);nD.setTypeface(NativeUI.font(this,true));nD.setPadding(0,dp(4),0,dp(2));
-     TextView tD=new TextView(this);tD.setText(J.duration(fDistMin*60000L));tD.setTextSize(30);tD.setTextColor(INK);tD.setTypeface(NativeUI.font(this,true));
-     TextView mD=new TextView(this);mD.setText(fDistMin>0?(fDist.optInt("focusScore")+"% focus share · Needs stronger blocking"):"Zero distractions recorded yet");mD.setTextSize(12.5f);mD.setTextColor(MUTED);mD.setPadding(0,dp(4),0,0);
+     TextView nD=new TextView(this);nD.setText(dName);nD.setTextSize(20);nD.setTextColor(0xffffffff);nD.setTypeface(NativeUI.font(this,true));nD.setPadding(0,dp(4),0,dp(2));
+     TextView tD=new TextView(this);tD.setText(J.duration(fDistMin*60000L));tD.setTextSize(30);tD.setTextColor(0xffffffff);tD.setTypeface(NativeUI.font(this,true));
+     TextView mD=new TextView(this);mD.setText(fDistMin>0?(fDist.optInt("focusScore")+"% focus share · Needs stronger blocking"):"Zero distractions recorded yet");mD.setTextSize(12.5f);mD.setTextColor(0xffcbd5e1);mD.setPadding(0,dp(4),0,0);
      heroD.addView(eD);heroD.addView(nD);heroD.addView(tD);heroD.addView(mD);
-     spotHost.addView(heroD);
+     LinearLayout.LayoutParams lpD=new LinearLayout.LayoutParams(-1,-2);lpD.bottomMargin=dp(12);spotHost.addView(heroD,lpD);
+    }
+    if(fAll.length()>0){
+     TextView rh=note(spotHost,"All Ranked Global Participants ("+fAll.length()+")");rh.setTypeface(NativeUI.font(this,true));rh.setTextColor(INK);
+     for(int i=0;i<Math.min(25,fAll.length());i++){
+      JSONObject u=fAll.optJSONObject(i);if(u==null)continue;
+      LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
+      row.setPadding(dp(12),dp(10),dp(12),dp(10));row.setBackground(NativeUI.wellCard(this,12));
+      TextView rk=text("#"+(i+1),13,0xff34d399);rk.setTypeface(NativeUI.font(this,true));row.addView(rk,new LinearLayout.LayoutParams(dp(34),-2));
+      TextView nm=text(u.optString("name","Student")+(u.optBoolean("isSelf")?" (You)":""),14,INK);nm.setTypeface(NativeUI.font(this,u.optBoolean("isSelf")));row.addView(nm,new LinearLayout.LayoutParams(0,-2,1f));
+      TextView tm=text(J.duration(u.optLong("totalMinutes")*60000L)+" · "+u.optInt("focusScore")+"%",13,MUTED);row.addView(tm);
+      LinearLayout.LayoutParams rLp=new LinearLayout.LayoutParams(-1,-2);rLp.bottomMargin=dp(6);spotHost.addView(row,rLp);
+     }
     }
    });
   });
@@ -1332,6 +1327,32 @@ public class MainActivity extends Activity {
     actionRow(rhythm,"Timetable batch",TimetableImporter.batchCode(this),()->textDialog("Timetable batch code",TimetableImporter.batchCode(this),30,code->{TimetableImporter.setBatchCode(this,code);render();}));
     String[] keys={"dailyGoal","focusMinutes","breakMinutes","longBreakMinutes"},labels={"Daily goal","Focus duration","Short break","Long break"};
     for(int i=0;i<keys.length;i++){String key=keys[i],label=labels[i];actionRow(rhythm,label,J.duration(settings.optInt(key)*60000L),()->durationDialog(label,s.settings().optInt(key),false,n->{JSONObject latest=s.settings();J.set(latest,key,n);s.put("settings_profile",latest);render();}));}
+    divider(rhythm);
+    String rm=RingerManager.mode(this),rs=RingerManager.scope(this);
+    String rmLabel="silent".equals(rm)?"Silent (DND)":"vibrate".equals(rm)?"Vibrate":"Off";
+    actionRow(rhythm,"Auto Phone Silent / Vibrate",rmLabel,()->{
+     String[] opts={"Off","Vibrate during class","Silent (Do Not Disturb)"},vals={"off","vibrate","silent"};
+     int cur=Arrays.asList(vals).indexOf(rm);if(cur<0)cur=0;
+     builder().setTitle("Auto Silent / Vibrate").setSingleChoiceItems(opts,cur,(d,n)->{
+      String chosen=vals[n];d.dismiss();
+      RingerManager.setMode(this,chosen);
+      if("silent".equals(chosen)&&!RingerManager.hasPolicyAccess(this)){
+       toast("Grant Do Not Disturb access so ReAura can silence your phone.");
+       startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+      }else{
+       RingerManager.sync(this);
+       toast("Auto ringer set to "+opts[n]);
+      }
+      render();
+     }).show();
+    });
+    actionRow(rhythm,"Silent / Vibrate Applies To","all".equals(rs)?"FR05 + All schedules & focus timer":"FR05 & Tuition classes only",()->{
+     RingerManager.setScope(this,"all".equals(rs)?"tuition":"all");
+     RingerManager.sync(this);render();
+    });
+    if("silent".equals(rm)&&!RingerManager.hasPolicyAccess(this)){
+     button(rhythm,"Grant Do Not Disturb permission",()->startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)),true);
+    }
     divider(rhythm);switcher(rhythm,"Show chapter & source during JEE tests",settings.optBoolean("showTestChapterTag",true),on->{JSONObject latest=s.settings();J.set(latest,"showTestChapterTag",on);s.put("settings_profile",latest);});switcher(rhythm,"Start the next Pomodoro automatically",settings.optBoolean("autoNextRound"),on->{JSONObject latest=s.settings();J.set(latest,"autoNextRound",on);s.put("settings_profile",latest);});policySwitch(rhythm,"Strict focus · no early finish","strictDefault");policySwitch(rhythm,"Show floating timer","overlay");
     if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)actionRow(rhythm,"Enable timer notifications","Keep timer controls after hiding the overlay",()->requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},81));
    }else if("stamps".equals(settingsFolder)){
@@ -1371,8 +1392,8 @@ public class MainActivity extends Activity {
   settingsFolderTile("stamps","Study Photo Stamps",FocusStamps.totalPhotoCount(this)+" study photos · Camera journal","stamps");
   settingsFolderTile("Blocking","Blocking, Battery & AI",FocusToolsService.superBatterySaver(this)?"Battery Saver ON":"Live tracking"+" · Guardrails & BYOK","blocking");
   settingsFolderTile("cloud","Account, Sync & Backups",cloud.isGoogleSignedIn()?cloud.googleName():(s.prefs.getBoolean("cloud",false)?"Cloud paired":"Local device · QR pair"),"account");
-  settingsFolderTile("about","Updates & About Me",updateTag.isEmpty()?"ReAura 4.8 · Built by Dhyan Patel":"Update "+updateTag+" ready!","about");
-  TextView about=note(content,"ReAura 4.8 · Built by Dhyan Patel");about.setTextSize(11);about.setGravity(Gravity.CENTER);
+  settingsFolderTile("about","Updates & About Me",updateTag.isEmpty()?"ReAura 4.9 · Built by Dhyan Patel":"Update "+updateTag+" ready!","about");
+  TextView about=note(content,"ReAura 4.9 · Built by Dhyan Patel");about.setTextSize(11);about.setGravity(Gravity.CENTER);
  }
  View settingsFolderTile(String iconKind,String title,String subtitle,String key){
   LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1554,24 +1575,24 @@ public class MainActivity extends Activity {
  }
  void showAndroidQrDialog(){
   toast("Generating pairing QR…");
-  io.execute(()->{
+  netPool.execute(()->{
    try{
     JSONObject qr=cloud.createQrPair();
-    String payload=qr.getString("payload"),code=qr.getString("code");
+    String payload=qr.getString("payload"),code=qr.getString("code");boolean ready=qr.optBoolean("cloudReady");
     com.google.zxing.common.BitMatrix bm=new com.google.zxing.qrcode.QRCodeWriter().encode(payload,com.google.zxing.BarcodeFormat.QR_CODE,520,520);
     int w=bm.getWidth(),h=bm.getHeight();
     Bitmap bmp=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
     for(int x=0;x<w;x++)for(int y=0;y<h;y++)bmp.setPixel(x,y,bm.get(x,y)?0xff000000:0xffffffff);
     runOnUiThread(()->{
      LinearLayout box=column();
-     note(box,"On your second phone (or PC/browser), tap \"Scan companion QR\" and scan this code:");
+     note(box,ready?"Live Cloud QR active. On your second phone or browser, tap Scan companion QR:":"Local Pairing QR ready. Scan on your companion device or tap Copy pairing data:");
      ImageView iv=new ImageView(this);iv.setImageBitmap(bmp);iv.setAdjustViewBounds(true);iv.setPadding(dp(12),dp(12),dp(12),dp(12));iv.setBackground(NativeUI.bg(0xffffffff,16));
      box.addView(iv,new LinearLayout.LayoutParams(-1,dp(240)));
      note(box,"Code: "+code);
      button(box,"Copy pairing data",()->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("ReAura QR",payload));toast("Pairing data copied.");},false);
      showInfo("Pair Another Device",box);
     });
-   }catch(Exception e){runOnUiThread(()->toast(e.getMessage()));}
+   }catch(Exception e){runOnUiThread(()->toast("QR error: "+e.getMessage()));}
   });
  }
  void permissionSheet(){LinearLayout permissions=column();note(permissions,"Allow these once so widgets, blocking and tracking work when Dhyan is closed.");button(permissions,"Blocking · Accessibility",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),false);button(permissions,"Usage access · "+(UsageReader.allowed(this)?"enabled":"needed"),()->startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)),false);button(permissions,"Floating timer · "+(Settings.canDrawOverlays(this)?"enabled":"needed"),()->startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()))),false);button(permissions,"Timer notifications",()->{if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},45);else startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()));},false);button(permissions,"Battery & background settings",()->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))),false);showInfo("Phone permissions",permissions);}
@@ -1709,7 +1730,7 @@ public class MainActivity extends Activity {
    toast("AI settings saved ("+chosen+").");
   });
  }
- void medals(){LinearLayout box=column();note(box,"Every focused hour counts. Collect 20 milestones on your way to 2,000 hours.");long studied=s.studied(false);int[] targets={1,5,10,25,50,100,150,200,250,300,400,500,600,750,900,1000,1250,1500,1750,2000};for(int i=0;i<targets.length;i+=2){LinearLayout row=pair(box);for(int k=i;k<Math.min(i+2,targets.length);k++){int target=targets[k];LinearLayout cell=half(row,k%2==1);cell.setPadding(dp(6),dp(10),dp(6),dp(12));cell.setBackground(NativeUI.surface(this,0x22ffffff,20));cell.addView(new NativeUI.Medal(this,target,studied>=target*3600000L),new LinearLayout.LayoutParams(-1,dp(150)));TextView caption=note(cell,target+"h · "+(studied>=target*3600000L?"Earned":J.duration(Math.max(0,target*3600000L-studied))+" left"));caption.setGravity(17);caption.setTextSize(11);}}showInfo("Your focus medals",box);}
+ void medals(){LinearLayout box=column();note(box,"3D metallic focus coins. Tap any medal to spin in 3D!");long studied=s.studied(false);int[] targets={1,5,10,25,50,100,150,200,250,300,400,500,600,750,900,1000,1250,1500,1750,2000};for(int i=0;i<targets.length;i+=2){LinearLayout row=pair(box);for(int k=i;k<Math.min(i+2,targets.length);k++){int target=targets[k];LinearLayout cell=half(row,k%2==1);cell.setPadding(dp(6),dp(10),dp(6),dp(12));cell.setBackground(NativeUI.surface(this,0x22ffffff,20));NativeUI.Medal m=new NativeUI.Medal(this,target,studied>=target*3600000L);NativeUI.attach3DCoinSpin(m);cell.addView(m,new LinearLayout.LayoutParams(-1,dp(150)));TextView caption=note(cell,target+"h · "+(studied>=target*3600000L?"Earned":J.duration(Math.max(0,target*3600000L-studied))+" left"));caption.setGravity(17);caption.setTextSize(11);}}showInfo("3D Focus Medals",box);}
  void sounds(){String[] names={"Sound off","White noise","Pink noise","Brown noise","Soft rain","Ocean wash"},types={"off","white","pink","brown","rain","ocean"};builder().setTitle("Set the atmosphere").setItems(names,(d,n)->act(()->{if(n==0){ambience.stop();toast("Sound off");}else{ambience.play(this,types[n]);toast(names[n]+" · playing");}})).setNegativeButton("Close",null).show();}
 
  void pinWidget(){AppWidgetManager m=getSystemService(AppWidgetManager.class);if(m.isRequestPinAppWidgetSupported())m.requestPinAppWidget(new ComponentName(this,GoalWidget.class),null,null);else toast("Long-press your home screen → Widgets → Dhyan.");}

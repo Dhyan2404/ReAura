@@ -47,6 +47,7 @@ export function getDayPhotoStamps(dayKeyStr = todayStampKey()) {
 }
 
 export function addPhotoStamp(dayKeyStr = todayStampKey(), { dataUrl, durationMs = 3600000, caption = '' } = {}) {
+  if (dayKeyStr !== todayStampKey()) return null;
   if (!dataUrl || typeof dataUrl !== 'string') return null;
   const map = loadAllPhotoStamps();
   const list = Array.isArray(map[dayKeyStr]) ? map[dayKeyStr] : [];
@@ -152,7 +153,7 @@ export function photoStampJournalHTML(dayStudyMinutes = 0, dayKeyStr = todayStam
           <span class="stamp-date-pill">${esc(dateLabel)}</span>
           <button type="button" class="stamp-nav-btn" data-action="stamp-next-day" ${isToday ? 'disabled' : ''} aria-label="Next day">›</button>
         </div>
-        <div class="stamp-photo-actions">
+        ${isToday ? `<div class="stamp-photo-actions">
           <button type="button" class="stamp-cam-btn" data-action="stamp-take-photo" data-duration="${Math.max(15, Math.round(defaultDurationMin || 60))}">
             📷 Take Study Photo
           </button>
@@ -161,25 +162,25 @@ export function photoStampJournalHTML(dayStudyMinutes = 0, dayKeyStr = todayStam
           </button>
           <input type="file" id="stamp-camera-input" accept="image/*" capture="environment" class="hidden" aria-label="Take study photo with camera">
           <input type="file" id="stamp-gallery-input" accept="image/*" class="hidden" aria-label="Upload study photo">
-        </div>
+        </div>` : `<span class="stamp-date-pill" style="opacity:0.75">Past day · Read-only</span>`}
       </div>
 
       <div class="stamp-polaroids">
         ${photos.length ? photos.map((p, idx) => `
-          <figure class="photo-postage-stamp" style="--stamp-tilt:${Number(p.tilt ?? (idx % 2 === 0 ? -2.8 : 2.3))}deg">
-            <button type="button" class="photo-stamp-del" data-action="stamp-delete-photo" data-day="${esc(dayKeyStr)}" data-id="${esc(p.id)}" aria-label="Remove photo stamp">×</button>
+          <figure class="photo-postage-stamp" style="--stamp-tilt:${Number(p.tilt ?? (idx % 2 === 0 ? -2.2 : 1.9))}deg">
+            ${isToday ? `<button type="button" class="photo-stamp-del" data-action="stamp-delete-photo" data-day="${esc(dayKeyStr)}" data-id="${esc(p.id)}" aria-label="Remove photo stamp">×</button>` : ''}
             <div class="photo-stamp-frame">
               <img src="${esc(p.dataUrl)}" alt="Study session proof ${esc(formatMinutes((p.durationMs || 0) / 60000))}">
             </div>
             <figcaption class="photo-stamp-cap">${esc(p.caption || formatMinutes((p.durationMs || 60000) / 60000))}</figcaption>
           </figure>
-        `).join('') : `
+        `).join('') : (isToday ? `
           <button type="button" class="photo-postage-empty" data-action="stamp-take-photo" data-duration="${Math.max(15, Math.round(defaultDurationMin || 60))}">
             <span class="empty-cam-ico">📷</span>
             <strong>Snap your desk or notes</strong>
             <small>Turns into a perforated study stamp</small>
           </button>
-        `}
+        ` : `<div class="empty" style="padding:12px;color:#64748b">No study photos captured on this day.</div>`)}
       </div>
 
       <div class="stamp-notebook-bottom">
