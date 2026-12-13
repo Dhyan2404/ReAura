@@ -187,11 +187,60 @@ final class NativeUI {
   static Object create(){return new RuntimeShader("uniform float2 sceneSize;"+LiquidSurface.SCENE+"half4 main(float2 p){return half4(scene(p,sceneSize,0.),1.);}");}
   static void draw(Object value,Canvas c,Paint p,Rect b,boolean light){RuntimeShader shader=(RuntimeShader)value;shader.setFloatUniform("lightMode",light?1f:0f);shader.setFloatUniform("sceneSize",Math.max(1,b.width()),Math.max(1,b.height()));p.setShader(shader);c.drawRect(b,p);p.setShader(null);}
  }
- static class FocusRing extends View {
-  final Paint p=new Paint(3);float progress;
-  FocusRing(Context c){super(c);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
-  void update(float value){float next=Math.max(0,Math.min(1,value));if(Math.abs(next-progress)<.0001f)return;progress=next;invalidate();}
-  protected void onDraw(Canvas c){float side=Math.min(getWidth(),getHeight()),r=side*.43f,x=getWidth()/2f,y=getHeight()/2f;p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(getContext(),5));p.setStrokeCap(Paint.Cap.ROUND);p.setColor(0x408f8fb0);c.drawCircle(x,y,r,p);p.setShader(new SweepGradient(x,y,AppAppearance.light(getContext())?new int[]{0xff007aff,0xff005fcc,0xff58a5ff}:new int[]{0xffc3e0ff,0xff74b8ff,0xff4794ec},null));c.drawArc(x-r,y-r,x+r,y+r,-90,360*progress,false,p);p.setShader(null);p.setColor(0x38cdd8fa);p.setStrokeWidth(dp(getContext(),1));c.drawCircle(x,y,r+dp(getContext(),11),p);p.setStyle(Paint.Style.FILL);}
+ static final class FocusRing extends View {
+  private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final boolean light;
+  private final float[] ticks=new float[60*4];
+  private Shader lens,sweep,rim;
+  private float progress=1f;
+  FocusRing(Context c){
+   super(c);
+   light=AppAppearance.light(c);
+   setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+  }
+  void update(float value){
+   float next=Math.max(0,Math.min(1,value));
+   if(Math.abs(next-progress)<.00001f)return;
+   progress=next;
+   invalidate();
+  }
+  @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
+   float x=w*.5f,y=h*.5f,r=Math.min(x,y);
+   if(r<=0)return;
+   lens=new RadialGradient(x-r*.45f,y-r*.85f,r*1.85f,
+     light?new int[]{0xddffffff,0x226a97f0,0x08ffffff}:new int[]{0x44cceaff,0x137386c0,0x07111222},null,Shader.TileMode.CLAMP);
+   rim=new LinearGradient(x-r,y-r,x+r,y+r,new int[]{0xdaffffff,0x14ffffff,0x70addfff},null,Shader.TileMode.CLAMP);
+   sweep=new SweepGradient(x,y,light?new int[]{0xff5440bb,0xff1f65c5,0xff00808b,0xff5440bb}
+     :new int[]{0xffbca9ff,0xffa6ceff,0xff76edfb,0xffbca9ff},null);
+   for(int i=0;i<60;i++){
+    double angle=i*Math.PI/30;
+    float dx=(float)Math.cos(angle)*r,dy=(float)Math.sin(angle)*r;
+    float inner=i%5==0?.775f:.81f;
+    ticks[i*4]=x+dx*inner;ticks[i*4+1]=y+dy*inner;
+    ticks[i*4+2]=x+dx*.835f;ticks[i*4+3]=y+dy*.835f;
+   }
+  }
+  @Override protected void onDraw(Canvas canvas){
+   float x=getWidth()*.5f,y=getHeight()*.5f,r=Math.min(x,y);
+   float track=r*.902f;
+   paint.setStyle(Paint.Style.FILL);paint.setShader(lens);
+   canvas.drawCircle(x,y,r*.975f,paint);
+   paint.setStyle(Paint.Style.STROKE);paint.setStrokeCap(Paint.Cap.ROUND);
+   paint.setStrokeWidth(r*.009f);paint.setShader(rim);
+   canvas.drawCircle(x,y,r*.975f,paint);
+   paint.setShader(null);paint.setColor(light?0x8535517e:0x94e5f6ff);
+   canvas.drawLines(ticks,paint);
+   paint.setStrokeWidth(r*.033f);paint.setColor(light?0x24214178:0x2effffff);
+   canvas.drawCircle(x,y,track,paint);
+   paint.setShader(sweep);
+   canvas.drawArc(x-track,y-track,x+track,y+track,-90,360*progress,false,paint);
+   paint.setShader(null);paint.setStyle(Paint.Style.FILL);
+   double angle=progress*2*Math.PI;
+   float px=x+track*(float)Math.sin(angle),py=y-track*(float)Math.cos(angle);
+   paint.setColor(0x4b7adaff);canvas.drawCircle(px,py,r*.073f,paint);
+   paint.setColor(light?0xff2169d2:0xff72ecff);canvas.drawCircle(px,py,r*.045f,paint);
+   paint.setColor(Color.WHITE);canvas.drawCircle(px,py,r*.031f,paint);
+  }
  }
  static class Icon extends View {
   final Paint p=new Paint(3);final String kind;int color;

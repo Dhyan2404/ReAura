@@ -41,10 +41,11 @@ final class HelloIntroView extends FrameLayout {
  };
 
  private boolean finished = false;
+ private boolean handoffStarted = false;
  private int tutIndex = 0;
  private final Runnable onDone;
  private ValueAnimator animEn, animHi, blurAnim;
- private AnimatorSet bgDrift;
+ private AnimatorSet bgDrift, glowAnim;
 
  HelloIntroView(Context c, StepDriver driver, Runnable onDone) {
   super(c);
@@ -54,6 +55,8 @@ final class HelloIntroView extends FrameLayout {
   setFocusable(true);
 
   PathInterpolator springEase = new PathInterpolator(0.22f, 1f, 0.36f, 1f);
+  PathInterpolator fluidEase = new PathInterpolator(0.4f, 0f, 0.2f, 1f);
+  PathInterpolator overshootSpring = new PathInterpolator(0.18f, 1.12f, 0.32f, 1f);
   int ink = 0xfff5f8ff;
 
   // 1) Black Titanium splash layer (fades completely to reveal REAL app for in-app Coachmark)
@@ -63,18 +66,18 @@ final class HelloIntroView extends FrameLayout {
   ImageView bgImg = new ImageView(c);
   bgImg.setImageResource(R.drawable.intro_bg);
   bgImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-  bgImg.setScaleX(1.08f);
-  bgImg.setScaleY(1.08f);
+  bgImg.setScaleX(1.06f);
+  bgImg.setScaleY(1.06f);
   splashLayer.addView(bgImg, new LayoutParams(-1, -1));
 
   bgDrift = new AnimatorSet();
-  ObjectAnimator sx = ObjectAnimator.ofFloat(bgImg, View.SCALE_X, 1.04f, 1.12f);
-  ObjectAnimator sy = ObjectAnimator.ofFloat(bgImg, View.SCALE_Y, 1.04f, 1.12f);
+  ObjectAnimator sx = ObjectAnimator.ofFloat(bgImg, View.SCALE_X, 1.04f, 1.11f);
+  ObjectAnimator sy = ObjectAnimator.ofFloat(bgImg, View.SCALE_Y, 1.04f, 1.11f);
   for (ObjectAnimator a : new ObjectAnimator[]{sx, sy}) {
    a.setDuration(14000L);
    a.setRepeatCount(ValueAnimator.INFINITE);
    a.setRepeatMode(ValueAnimator.REVERSE);
-   a.setInterpolator(springEase);
+   a.setInterpolator(fluidEase);
   }
   bgDrift.playTogether(sx, sy);
   bgDrift.start();
@@ -85,6 +88,29 @@ final class HelloIntroView extends FrameLayout {
    new int[]{0x18000000, 0x10000000, 0x52000000}
   ));
   splashLayer.addView(splashScrim, new LayoutParams(-1, -1));
+
+  // Subtle ambient radial glow behind typography
+  View radialGlow = new View(c);
+  GradientDrawable glowGrad = new GradientDrawable();
+  glowGrad.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+  glowGrad.setGradientRadius(dp(240));
+  glowGrad.setColors(new int[]{0x34a8c8ff, 0x147096e8, 0x00000000});
+  radialGlow.setBackground(glowGrad);
+  radialGlow.setAlpha(0.55f);
+  splashLayer.addView(radialGlow, new LayoutParams(-1, -1));
+
+  glowAnim = new AnimatorSet();
+  ObjectAnimator ga = ObjectAnimator.ofFloat(radialGlow, View.ALPHA, 0.48f, 0.78f);
+  ObjectAnimator gsX = ObjectAnimator.ofFloat(radialGlow, View.SCALE_X, 0.94f, 1.06f);
+  ObjectAnimator gsY = ObjectAnimator.ofFloat(radialGlow, View.SCALE_Y, 0.94f, 1.06f);
+  for (ObjectAnimator a : new ObjectAnimator[]{ga, gsX, gsY}) {
+   a.setDuration(4200L);
+   a.setRepeatCount(ValueAnimator.INFINITE);
+   a.setRepeatMode(ValueAnimator.REVERSE);
+   a.setInterpolator(fluidEase);
+  }
+  glowAnim.playTogether(ga, gsX, gsY);
+  glowAnim.start();
 
   LinearLayout stage1 = new LinearLayout(c);
   stage1.setOrientation(LinearLayout.VERTICAL);
@@ -107,11 +133,13 @@ final class HelloIntroView extends FrameLayout {
   // Image A bottom 3 minimal progress dots
   LinearLayout stage1Dots = new LinearLayout(c);
   stage1Dots.setGravity(Gravity.CENTER);
+  final GradientDrawable[] s1DotBgs = new GradientDrawable[3];
   for (int i = 0; i < 3; i++) {
    View d = new View(c);
    GradientDrawable gd = new GradientDrawable();
    gd.setCornerRadius(dp(4));
    gd.setColor(i == 0 ? 0xf2ffffff : 0x55ffffff);
+   s1DotBgs[i] = gd;
    d.setBackground(gd);
    LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(6), dp(6));
    if (i > 0) dlp.leftMargin = dp(7);
@@ -394,12 +422,14 @@ final class HelloIntroView extends FrameLayout {
   animEn.start();
 
   animHi = ValueAnimator.ofFloat(0f, 1f);
-  animHi.setStartDelay(1500);
+  animHi.setStartDelay(1450);
   animHi.setDuration(1450);
   animHi.setInterpolator(springEase);
   animHi.addListener(new AnimatorListenerAdapter() {
    @Override public void onAnimationStart(Animator animation) {
-    hiView.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(300).setInterpolator(springEase).start();
+    s1DotBgs[0].setColor(0x55ffffff);
+    s1DotBgs[1].setColor(0xf2ffffff);
+    hiView.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(360).setInterpolator(springEase).withLayer().start();
    }
   });
   animHi.addUpdateListener(a -> hiView.setProgress((float) a.getAnimatedValue()));
@@ -407,29 +437,69 @@ final class HelloIntroView extends FrameLayout {
 
   // 2) Smooth optical transition from Image A -> Image B (Made by Dhyan + Get Started ↗)
   postDelayed(() -> {
-   if (finished) return;
-   stage1.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).translationY(-dp(12)).setDuration(520).setInterpolator(springEase).start();
-   stage1Dots.animate().alpha(0f).setDuration(350).start();
+   if (finished || handoffStarted) return;
+   s1DotBgs[1].setColor(0x55ffffff);
+   s1DotBgs[2].setColor(0xf2ffffff);
+   stage1.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f).translationY(-dp(14)).setDuration(480).setInterpolator(fluidEase).withLayer().start();
+   stage1Dots.animate().alpha(0f).setDuration(320).setInterpolator(fluidEase).start();
+
    stage2.setVisibility(VISIBLE);
-   stage2.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(640).setInterpolator(springEase).start();
+   stage2.setScaleX(1f);
+   stage2.setScaleY(1f);
+   stage2.animate().alpha(1f).setDuration(560).setInterpolator(springEase).withLayer().start();
+
+   centerHero.setAlpha(0f);
+   centerHero.setScaleX(1.04f);
+   centerHero.setScaleY(1.04f);
+   centerHero.setTranslationY(dp(10));
+   centerHero.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(680).setInterpolator(springEase).withLayer().start();
+
+   ctaBtn.setAlpha(0f);
+   ctaBtn.setTranslationY(dp(18));
+   ctaBtn.setScaleX(0.96f);
+   ctaBtn.setScaleY(0.96f);
+   ctaBtn.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(140).setDuration(520).setInterpolator(overshootSpring).withLayer().start();
+
    if (Build.VERSION.SDK_INT >= 31) {
-    blurAnim = ValueAnimator.ofFloat(16f, 0f);
-    blurAnim.setDuration(780);
+    final float[] lastBlur = {12f};
+    blurAnim = ValueAnimator.ofFloat(12f, 0f);
+    blurAnim.setDuration(620);
     blurAnim.setInterpolator(springEase);
     blurAnim.addUpdateListener(va -> {
      float r = (float) va.getAnimatedValue();
-     centerHero.setRenderEffect(r > 0.6f ? RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP) : null);
+     if (r <= 0.5f) {
+      if (lastBlur[0] > 0f) {
+       lastBlur[0] = 0f;
+       centerHero.setRenderEffect(null);
+      }
+     } else if (Math.abs(r - lastBlur[0]) > 0.35f) {
+      lastBlur[0] = r;
+      centerHero.setRenderEffect(RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP));
+     }
     });
     blurAnim.start();
    }
-  }, 3300);
+  }, 3250);
+
+  // Tactile press spring on CTA pill
+  ctaBtn.setOnTouchListener((v, ev) -> {
+   int act = ev.getActionMasked();
+   if (act == MotionEvent.ACTION_DOWN) {
+    v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(110).setInterpolator(fluidEase).start();
+   } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+    v.animate().scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(overshootSpring).start();
+   }
+   return false;
+  });
 
   // 3) Tapping Get Started ↗ enters REAL app + Spotlight Coachmark Tour
   ctaBtn.setOnClickListener(v -> {
-   if (finished) return;
-   splashLayer.animate().alpha(0f).setDuration(420).withEndAction(() -> splashLayer.setVisibility(GONE)).start();
+   if (finished || handoffStarted) return;
+   handoffStarted = true;
+   splashLayer.animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setDuration(460).setInterpolator(fluidEase).withLayer()
+    .withEndAction(() -> splashLayer.setVisibility(GONE)).start();
    coachLayer.setVisibility(VISIBLE);
-   coachLayer.animate().alpha(1f).setDuration(380).start();
+   coachLayer.animate().alpha(1f).setDuration(420).setInterpolator(springEase).withLayer().start();
    showStepRef[0].run();
   });
  }
@@ -441,11 +511,13 @@ final class HelloIntroView extends FrameLayout {
   if (animHi != null) animHi.cancel();
   if (blurAnim != null) blurAnim.cancel();
   if (bgDrift != null) bgDrift.cancel();
-  animate().alpha(0f).setDuration(360).withEndAction(() -> {
-   ViewGroup p = (ViewGroup) getParent();
-   if (p != null) p.removeView(this);
-   if (onDone != null) onDone.run();
-  }).start();
+  if (glowAnim != null) glowAnim.cancel();
+  animate().alpha(0f).scaleX(1.02f).scaleY(1.02f).setDuration(380).setInterpolator(new PathInterpolator(0.4f, 0f, 0.2f, 1f)).withLayer()
+   .withEndAction(() -> {
+    ViewGroup p = (ViewGroup) getParent();
+    if (p != null) p.removeView(this);
+    if (onDone != null) onDone.run();
+   }).start();
  }
 
  private int dp(float n) { return NativeUI.dp(getContext(), n); }
@@ -528,12 +600,20 @@ final class HelloIntroView extends FrameLayout {
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint tipPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Path drawPath = new Path();
+  private final Path starPath = new Path();
   private final PathMeasure pm = new PathMeasure();
   private final float[] tipPos = new float[2];
+  private static final int[] STROKE_COLORS = {0x7e000000, 0xdcffffff, 0xcc16181e, 0xe8ffffff};
+  private final float[] passWidths = new float[4];
+  private final float[] passOffX = new float[4];
+  private final float[] passOffY = new float[4];
 
   StrokeView(Context c, String[] svgPaths, float vbX, float vbY, float vbW, float vbH, float flipH, int haloColor, float rawStroke) {
    super(c);
    this.vbX = vbX; this.vbY = vbY; this.vbW = vbW; this.vbH = vbH; this.flipH = flipH; this.haloColor = haloColor; this.rawStroke = rawStroke;
+   passWidths[0] = rawStroke * 1.24f; passWidths[1] = rawStroke * 1.06f; passWidths[2] = rawStroke * 0.74f; passWidths[3] = rawStroke * 0.22f;
+   passOffX[0] = rawStroke * 0.04f; passOffX[1] = 0f; passOffX[2] = 0f; passOffX[3] = -rawStroke * 0.08f;
+   passOffY[0] = -rawStroke * 0.16f; passOffY[1] = 0f; passOffY[2] = 0f; passOffY[3] = rawStroke * 0.10f;
    paint.setStyle(Paint.Style.STROKE);
    paint.setStrokeCap(Paint.Cap.ROUND);
    paint.setStrokeJoin(Paint.Join.ROUND);
@@ -571,15 +651,11 @@ final class HelloIntroView extends FrameLayout {
    // Image A Metallic Chrome-Glass Relief:
    // Pass 0: Deep dark drop relief, Pass 1: Bright outer platinum contour,
    // Pass 2: Dark translucent chrome-mercury body, Pass 3: Sharp top-left silver catchlight + 4-pt star spark
-   int[] colors = {0x7e000000, 0xdcffffff, 0xcc16181e, 0xe8ffffff};
-   float[] widths = {rawStroke * 1.24f, rawStroke * 1.06f, rawStroke * 0.74f, rawStroke * 0.22f};
-   float[] offX = {rawStroke * 0.04f, 0f, 0f, -rawStroke * 0.08f};
-   float[] offY = {-rawStroke * 0.16f, 0f, 0f, rawStroke * 0.10f};
    for (int pass = 0; pass < 4; pass++) {
     canvas.save();
-    canvas.translate(offX[pass], offY[pass]);
-    paint.setColor(colors[pass]);
-    paint.setStrokeWidth(widths[pass]);
+    canvas.translate(passOffX[pass], passOffY[pass]);
+    paint.setColor(STROKE_COLORS[pass]);
+    paint.setStrokeWidth(passWidths[pass]);
     float acc = 0f;
     for (int i = 0; i < paths.size(); i++) {
      float len = lengths.get(i);
@@ -614,19 +690,19 @@ final class HelloIntroView extends FrameLayout {
     }
     tipPaint.setColor(0xe6ffffff);
     canvas.drawCircle(tipPos[0], tipPos[1], rawStroke * 0.36f, tipPaint);
-    // Crisp 4-point lens sparkle on nib
-    Path star = new Path();
+    // Crisp 4-point lens sparkle on nib (reusing starPath for zero-alloc draw)
+    starPath.reset();
     float arm = rawStroke * 1.55f, pinch = rawStroke * 0.22f;
-    star.moveTo(tipPos[0], tipPos[1] - arm);
-    star.lineTo(tipPos[0] + pinch, tipPos[1] - pinch);
-    star.lineTo(tipPos[0] + arm, tipPos[1]);
-    star.lineTo(tipPos[0] + pinch, tipPos[1] + pinch);
-    star.lineTo(tipPos[0], tipPos[1] + arm);
-    star.lineTo(tipPos[0] - pinch, tipPos[1] + pinch);
-    star.lineTo(tipPos[0] - arm, tipPos[1]);
-    star.lineTo(tipPos[0] - pinch, tipPos[1] - pinch);
-    star.close();
-    canvas.drawPath(star, tipPaint);
+    starPath.moveTo(tipPos[0], tipPos[1] - arm);
+    starPath.lineTo(tipPos[0] + pinch, tipPos[1] - pinch);
+    starPath.lineTo(tipPos[0] + arm, tipPos[1]);
+    starPath.lineTo(tipPos[0] + pinch, tipPos[1] + pinch);
+    starPath.lineTo(tipPos[0], tipPos[1] + arm);
+    starPath.lineTo(tipPos[0] - pinch, tipPos[1] + pinch);
+    starPath.lineTo(tipPos[0] - arm, tipPos[1]);
+    starPath.lineTo(tipPos[0] - pinch, tipPos[1] - pinch);
+    starPath.close();
+    canvas.drawPath(starPath, tipPaint);
    }
    canvas.restore();
   }

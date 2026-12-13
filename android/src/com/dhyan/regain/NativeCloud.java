@@ -9,7 +9,7 @@ final class NativeCloud {
  String googleName(){return s.prefs.getString("googleName",googleEmail());}
  String googleClientId(){return s.prefs.getString("googleClientId",config.optString("googleClientId",""));}
  void setGoogleClientId(String id){s.prefs.edit().putString("googleClientId",id==null?"":id.trim()).apply();}
- synchronized void signOutGoogle(){if(live!=null){live.close();live=null;}token="";uid="";expires=0;alignedAt=0;pulledAt=0;watching="";status="Signed out · saved locally";s.prefs.edit().putBoolean("cloud",false).remove("authProvider").remove("googleEmail").remove("googleName").remove("nativeRefresh").remove("nativeUid").remove("nativeSpace").putString("syncStatus",status).apply();}
+ synchronized void signOutGoogle(){if(live!=null){live.close();live=null;}token="";uid="";expires=0;alignedAt=0;pulledAt=0;watching="";status="Signed out · saved locally";s.prefs.edit().putBoolean("cloud",false).remove("authProvider").remove("googleEmail").remove("googleName").remove("nativeRefresh").remove("nativeUid").remove("nativeSpace").remove("confirmedOwnerUid").remove("primaryPhone").remove("primaryMode").putString("syncStatus",status).apply();}
  synchronized int countMeaningful(JSONArray docs){int n=0;for(int i=0;i<docs.length();i++){JSONObject d=docs.optJSONObject(i);JSONObject f=d==null?null:plain(d.optJSONObject("fields"));if(f!=null&&!f.optBoolean("deleted")&&Arrays.asList("task","session","schedule","block").contains(f.optString("type")))n++;}return n;}
  synchronized JSONObject googleSignInWithOAuth(android.app.Activity activity,String clientId)throws Exception{
   String cid=clientId==null||clientId.trim().isEmpty()?googleClientId():clientId.trim();
@@ -17,26 +17,31 @@ final class NativeCloud {
   setGoogleClientId(cid);
   byte[] rnd=new byte[16];new SecureRandom().nextBytes(rnd);
   String nonce=android.util.Base64.encodeToString(rnd,android.util.Base64.URL_SAFE|android.util.Base64.NO_WRAP|android.util.Base64.NO_PADDING);
-  String idToken="",accessToken="",code="",oauthErr="";
-  String redirectUri="http://127.0.0.1:51823/callback";
+  String idToken="",accessToken="",oauthErr="";
+  String state=J.id();
+  String redirectUri="http://localhost:51823/callback";
   try(ServerSocket ss=new ServerSocket()){
    ss.setReuseAddress(true);
-   ss.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"),51823),4);
+   ss.bind(new InetSocketAddress(51823),4);
    ss.setSoTimeout(120000);
    String authUrl="https://accounts.google.com/o/oauth2/v2/auth?client_id="+URLEncoder.encode(cid,"UTF-8")
     +"&redirect_uri="+URLEncoder.encode(redirectUri,"UTF-8")
     +"&response_type="+URLEncoder.encode("id_token token","UTF-8")
     +"&scope="+URLEncoder.encode("openid email profile","UTF-8")
     +"&nonce="+URLEncoder.encode(nonce,"UTF-8")
-    +"&prompt=select_account";
+    +"&state="+state+"&prompt=select_account";
    activity.runOnUiThread(()->activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(authUrl))));
    long deadline=System.currentTimeMillis()+120000;
-   while(System.currentTimeMillis()<deadline&&idToken.isEmpty()&&accessToken.isEmpty()&&code.isEmpty()&&oauthErr.isEmpty()){
+   while(System.currentTimeMillis()<deadline&&idToken.isEmpty()&&accessToken.isEmpty()&&oauthErr.isEmpty()){
     try(Socket sock=ss.accept();BufferedReader br=new BufferedReader(new InputStreamReader(sock.getInputStream()));OutputStream out=sock.getOutputStream()){
+     sock.setSoTimeout(5000);
      String line=br.readLine();
      if(line==null)continue;
      String path=line.split(" ").length>1?line.split(" ")[1]:"/";
-     if(path.startsWith("/finish")){
+     if(path.startsWith("/finish?")){
+      if(!state.equals(Uri.parse("http://127.0.0.1"+path).getQueryParameter("state"))){
+       out.write("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n".getBytes("UTF-8"));continue;
+      }
       int qi=path.indexOf('?');
       if(qi>=0)for(String pair:path.substring(qi+1).split("&")){
        String[] kv=pair.split("=",2);
@@ -44,26 +49,18 @@ final class NativeCloud {
        String v=URLDecoder.decode(kv[1],"UTF-8");
        if("id_token".equals(kv[0]))idToken=v;
        else if("access_token".equals(kv[0]))accessToken=v;
-       else if("code".equals(kv[0]))code=v;
        else if("error".equals(kv[0]))oauthErr=v;
       }
       out.write("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\r\nok".getBytes("UTF-8"));
       out.flush();
      }else{
-      int qi=path.indexOf('?');
-      if(qi>=0&&path.contains("code=")){
-       for(String pair:path.substring(qi+1).split("&")){
-        String[] kv=pair.split("=",2);
-        if("code".equals(kv[0])&&kv.length>1)code=URLDecoder.decode(kv[1],"UTF-8");
-       }
-      }
       String html="HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\r\n"
        +"<!doctype html><html><body style='font-family:sans-serif;text-align:center;padding:48px;background:#0e1218;color:#eef3ff'>"
        +"<h2 id='t'>Completing sign-in…</h2><p id='s'>Please wait a second.</p>"
        +"<script>(async()=>{"
        +"const p=location.hash?location.hash.slice(1):location.search.slice(1);"
        +"if(!p){document.getElementById('t').textContent='No token received';return;}"
-       +"try{await fetch('/finish?'+p);document.getElementById('t').textContent='Signed in to ReAura';document.getElementById('s').textContent='Switch back to the ReAura app now.';window.close();}"
+       +"history.replaceState(null,'','/callback');try{const r=await fetch('/finish?'+p);if(!r.ok)throw Error('Invalid sign-in response');document.getElementById('t').textContent='Signed in to ReAura';document.getElementById('s').textContent='Switch back to the ReAura app now.';window.close();}"
        +"catch(e){document.getElementById('t').textContent='Could not reach ReAura';document.getElementById('s').textContent=e.message;}"
        +"})();</script></body></html>";
       out.write(html.getBytes("UTF-8"));
@@ -76,11 +73,7 @@ final class NativeCloud {
   if(!idToken.isEmpty()||!accessToken.isEmpty()){
    return signInWithGoogleIdToken(idToken,accessToken);
   }
-  if(code.isEmpty())throw new IOException("Google sign-in timed out or was cancelled.");
-  String form="client_id="+URLEncoder.encode(cid,"UTF-8")+"&code="+URLEncoder.encode(code,"UTF-8")
-   +"&grant_type=authorization_code&redirect_uri="+URLEncoder.encode(redirectUri,"UTF-8");
-  JSONObject tok=raw("https://oauth2.googleapis.com/token","POST",form,"application/x-www-form-urlencoded",false);
-  return signInWithGoogleIdToken(tok.optString("id_token"),tok.optString("access_token"));
+  throw new IOException("Google sign-in timed out or was cancelled.");
  }
  synchronized JSONObject signInWithGoogleIdToken(String idToken,String accessToken)throws Exception{
   String postBody=(idToken!=null&&!idToken.isEmpty()?"id_token="+URLEncoder.encode(idToken,"UTF-8"):"access_token="+URLEncoder.encode(accessToken,"UTF-8"))+"&providerId=google.com";
@@ -106,6 +99,7 @@ final class NativeCloud {
   return J.o("uid",uid,"email",email,"name",name,"cloudEntries",cloudEntries);
  }
  synchronized void finishGoogleSync(String mode,JSONArray cloudDocs)throws Exception{
+  auth();
   String target=uid;
   if("cloud".equals(mode)){
    s.replaceAllFromCloud(cloudDocs);
@@ -116,11 +110,13 @@ final class NativeCloud {
    s.markAllDirty();
   }
   pulledAt=0;
-  s.prefs.edit().putString("nativeSpace",target).putBoolean("cloud",true).putBoolean("legacyHistory",false).remove("liveStatus").apply();
+  SharedPreferences.Editor ed=s.prefs.edit().putString("nativeSpace",target).putBoolean("cloud",true).putBoolean("legacyHistory",false).remove("liveStatus").remove("confirmedOwnerUid");
+  if(!target.equals(space()))ed.remove("primaryPhone").remove("primaryMode");
+  ed.apply();
   ensure();sync(true);
  }
  NativeCloud(NativeStore s){this.s=s;JSONObject c;try{c=J.obj(NativeStore.read(s.context.getAssets().open("firebase-defaults.json")));}catch(Exception e){c=new JSONObject();}config=c;}
- String database(){return s.prefs.getString("databaseId","(default)");}
+ String database(){return s.prefs.getString("databaseId","dhyan");}
  String root(){return "projects/"+config.optString("projectId")+"/databases/"+database()+"/documents";}
  String base(){return "https://firestore.googleapis.com/v1/"+root();}
  JSONObject request(String url,String method,JSONObject body,boolean auth)throws Exception{return raw(url,method,body==null?null:body.toString(),"application/json",auth);}
@@ -134,10 +130,53 @@ final class NativeCloud {
  JSONObject write(String path,JSONObject data,String... stamps){JSONObject w=J.o("update",J.o("name",root()+"/"+path,"fields",fields(data)));if(stamps.length>0){JSONArray t=new JSONArray();for(String stamp:stamps)t.put(J.o("fieldPath",stamp,"setToServerValue","REQUEST_TIME"));J.set(w,"updateTransforms",t);}return w;}
  void commit(JSONArray writes)throws Exception{request(base()+":commit","POST",J.o("writes",writes),true);}
  String space(){return s.prefs.getString("nativeSpace","");}
- synchronized void ensure()throws Exception{auth();if(space().isEmpty()){String path="spaces/"+uid+"/members/"+uid;JSONObject m=doc(path);if(m==null)commit(new JSONArray().put(write(path,J.o("uid",uid,"label",android.os.Build.MODEL,"invite",""),"addedAt")));else if(plain(m.optJSONObject("fields")).optBoolean("revoked"))throw new IOException("This device was removed. Join with a new pairing code.");s.prefs.edit().putString("nativeSpace",uid).apply();}}
- synchronized void selectPrimary()throws Exception{ensure();JSONObject authority=null;try{authority=doc("spaces/"+space()+"/authority/primary");}catch(IOException e){if(!e.getMessage().contains("403"))throw e;}if(authority!=null&&!uid.equals(plain(authority.optJSONObject("fields")).optString("uid")))throw new IOException("Another phone is primary. It must approve new devices.");try{commit(new JSONArray().put(write("spaces/"+space()+"/authority/primary",J.o("uid",uid,"deviceId",s.device),"selectedAt")));}catch(IOException e){if(!e.getMessage().contains("403"))throw e;JSONObject settings=s.settings();String prior=settings.optString("primaryUid");if(!prior.isEmpty()&&!prior.equals(uid))throw new IOException("Use the existing primary phone to connect devices.");J.set(settings,"primaryUid",uid);J.set(settings,"primaryDeviceId",s.device);s.put("settings_profile",settings);s.prefs.edit().putString("primaryMode","Compatible membership pairing").apply();}s.prefs.edit().putBoolean("primaryPhone",true).putBoolean("cloud",true).apply();}
+ synchronized void ensure()throws Exception{
+  auth();
+  String sp=space(),confirmed=s.prefs.getString("confirmedOwnerUid","");
+  if(sp.isEmpty()||(uid.equals(sp)&&!uid.equals(confirmed))){
+   String path="spaces/"+uid+"/members/"+uid;
+   JSONObject m=doc(path);
+   if(m==null){
+    String rawModel=android.os.Build.MODEL;
+    String label=(rawModel==null||rawModel.trim().isEmpty())?"Android":rawModel.trim();
+    if(label.length()>60)label=label.substring(0,60);
+    commit(new JSONArray().put(write(path,J.o("uid",uid,"label",label,"invite",""),"addedAt")));
+   }else if(plain(m.optJSONObject("fields")).optBoolean("revoked")){
+    s.prefs.edit().remove("confirmedOwnerUid").apply();
+    throw new IOException("This device was removed. Join with a new pairing code.");
+   }
+   s.prefs.edit().putString("nativeSpace",uid).putString("confirmedOwnerUid",uid).apply();
+  }
+ }
+ synchronized void selectPrimary()throws Exception{
+  ensure();
+  JSONObject authority=null;
+  try{
+   authority=doc("spaces/"+space()+"/authority/primary");
+  }catch(IOException e){
+   if(e.getMessage()!=null&&e.getMessage().contains("403")){
+    s.prefs.edit().putBoolean("primaryPhone",false).remove("primaryMode").apply();
+    throw new IOException("Primary authority check denied (HTTP 403). Confirm this device is an active member and Firestore rules are published to '"+database()+"'.",e);
+   }
+   throw e;
+  }
+  if(authority!=null&&!uid.equals(plain(authority.optJSONObject("fields")).optString("uid"))){
+   s.prefs.edit().putBoolean("primaryPhone",false).remove("primaryMode").apply();
+   throw new IOException("Another phone is primary. It must approve new devices.");
+  }
+  try{
+   commit(new JSONArray().put(write("spaces/"+space()+"/authority/primary",J.o("uid",uid,"deviceId",s.device),"selectedAt")));
+  }catch(IOException e){
+   if(e.getMessage()!=null&&e.getMessage().contains("403")){
+    s.prefs.edit().putBoolean("primaryPhone",false).remove("primaryMode").apply();
+    throw new IOException("Primary device authority denied (HTTP 403). Another device may already be primary, or publish the current Firestore rules to '"+database()+"'.",e);
+   }
+   throw e;
+  }
+  s.prefs.edit().putBoolean("primaryPhone",true).putBoolean("cloud",true).remove("primaryMode").apply();
+ }
  synchronized String approve(String text)throws Exception{ensure();JSONObject payload=J.obj(text);if(!"regain-dhyan".equals(payload.optString("app"))||!config.optString("projectId").equals(payload.optString("project"))||!database().equals(payload.optString("database")))throw new IOException("Use a companion QR for this database.");String code=payload.optString("code");if(code.matches("Q[A-F0-9]{32}")&&payload.optBoolean("compat"))return approveCompatible(code);if(!code.matches("R[A-F0-9]{32}"))throw new IOException("Show the new enrollment QR on Windows or the extension.");if(!s.prefs.getBoolean("primaryPhone",false))selectPrimary();String path="deviceRequests/"+code;JSONObject snap=doc(path);if(snap==null)throw new IOException("QR not found.");JSONObject request=plain(snap.optJSONObject("fields"));if(!"pending".equals(request.optString("state"))||Instant.parse(request.optString("expiresAt")).toEpochMilli()<=SyncClock.now())throw new IOException("QR expired or already approved.");JSONObject update=write(path,J.o("state","approved","spaceId",space(),"approvedBy",uid),"approvedAt");J.set(update,"updateMask",J.o("fieldPaths",new JSONArray().put("state").put("spaceId").put("approvedBy")));J.set(update,"currentDocument",J.o("updateTime",snap.optString("updateTime")));commit(new JSONArray().put(update).put(write("spaces/"+space()+"/members/"+request.optString("uid"),J.o("uid",request.optString("uid"),"label",request.optString("label"),"invite",code),"addedAt")));return request.optString("label","Device")+" connected to your phone's data.";}
- synchronized String approveCompatible(String code)throws Exception{if(!s.prefs.getBoolean("primaryPhone",false))selectPrimary();String path="pairingSessions/"+code;JSONObject snap=doc(path);if(snap==null)throw new IOException("QR not found.");JSONObject invitation=plain(snap.optJSONObject("fields"));if(invitation.optBoolean("closed")||Instant.parse(invitation.optString("expiresAt")).toEpochMilli()<=SyncClock.now())throw new IOException("QR expired.");String target=invitation.optString("spaceId"),memberPath="spaces/"+target+"/members/"+uid;JSONObject member=doc(memberPath);if(member==null||plain(member.optJSONObject("fields")).optBoolean("revoked")){JSONObject increment=J.o("transform",J.o("document",root()+"/"+path,"fieldTransforms",new JSONArray().put(J.o("fieldPath","count","increment",J.o("integerValue","1")))));J.set(increment,"currentDocument",J.o("updateTime",snap.optString("updateTime")));commit(new JSONArray().put(increment).put(write(path+"/claims/"+uid,J.o("uid",uid,"spaceId",target),"joinedAt")).put(write(memberPath,J.o("uid",uid,"label",android.os.Build.MODEL,"invite",code),"addedAt")));}String invite=createPair().replace("-","");String id="control_enroll_"+code;commit(new JSONArray().put(write("spaces/"+target+"/entries/"+id,J.o("type","control","id",id,"timer",null,"invite",invite,"primaryUid",uid,"updatedAt",SyncClock.now(),"rev",s.device+"-"+J.id()))));return "Companion approved. Your phone's history stays in its current space.";}
+ synchronized String approveCompatible(String code)throws Exception{ensure();if(!s.prefs.getBoolean("primaryPhone",false)){try{selectPrimary();}catch(IOException e){if(e.getMessage()==null||!e.getMessage().contains("403"))throw e;String prior=s.settings().optString("primaryUid");if(!prior.isEmpty()&&!prior.equals(uid))throw new IOException("Use the existing primary phone to connect devices.");}}String path="pairingSessions/"+code;JSONObject snap=doc(path);if(snap==null)throw new IOException("QR not found.");JSONObject invitation=plain(snap.optJSONObject("fields"));if(invitation.optBoolean("closed")||Instant.parse(invitation.optString("expiresAt")).toEpochMilli()<=SyncClock.now())throw new IOException("QR expired.");String target=invitation.optString("spaceId"),memberPath="spaces/"+target+"/members/"+uid;JSONObject member=doc(memberPath);if(member==null||plain(member.optJSONObject("fields")).optBoolean("revoked")){JSONObject increment=J.o("transform",J.o("document",root()+"/"+path,"fieldTransforms",new JSONArray().put(J.o("fieldPath","count","increment",J.o("integerValue","1")))));J.set(increment,"currentDocument",J.o("updateTime",snap.optString("updateTime")));commit(new JSONArray().put(increment).put(write(path+"/claims/"+uid,J.o("uid",uid,"spaceId",target),"joinedAt")).put(write(memberPath,J.o("uid",uid,"label",android.os.Build.MODEL,"invite",code),"addedAt")));}String invite=createPair().replace("-","");String id="control_enroll_"+code;commit(new JSONArray().put(write("spaces/"+target+"/entries/"+id,J.o("type","control","id",id,"timer",null,"invite",invite,"primaryUid",uid,"updatedAt",SyncClock.now(),"rev",s.device+"-"+J.id()))));return "Companion approved. Your phone's history stays in its current space.";}
  String liveEndpoint(){return "https://firestore.googleapis.com";}
  void startLive(){String key=database()+"/"+space();if(live!=null&&key.equals(watching))return;if(live!=null)live.close();watching=key;live=new FirestoreLive(liveEndpoint(),"projects/"+config.optString("projectId")+"/databases/"+database(),root()+"/spaces/"+space(),token,new FirestoreLive.Sink(){public void record(JSONObject r){if(key.equals(database()+"/"+space()))s.merge(r);}public void status(String state){NativeCloud.this.status=state;s.prefs.edit().putString("liveStatus",state).putString("syncStatus",state).apply();}});}
  synchronized void align()throws Exception{long before=System.currentTimeMillis();JSONArray response=request(base()+":batchGet","POST",J.o("documents",new JSONArray().put(root()+"/spaces/"+space()+"/entries/control_timer")),true).getJSONArray("results");long after=System.currentTimeMillis();SyncClock.align(Instant.parse(response.getJSONObject(0).getString("readTime")).toEpochMilli(),before,after);alignedAt=after;}
@@ -146,43 +185,81 @@ final class NativeCloud {
  synchronized void sync(boolean forcePull){if(!s.prefs.getBoolean("cloud",false)){status="Sync is off · saved on this phone";if(live!=null){live.close();live=null;}return;}try{ensure();if(s.prefs.getString("liveStatus","").contains("access denied"))throw new IOException("Cloud HTTP 403: Device access removed. Pair again from the primary phone.");if(System.currentTimeMillis()-alignedAt>60000)align();startLive();String path="spaces/"+space()+"/entries";String page="";int pages=0;if(forcePull||(System.currentTimeMillis()-pulledAt>60000&&(live==null||!live.connected))){do{JSONObject r=request(base()+"/"+path+"?pageSize=300"+(page.isEmpty()?"":"&pageToken="+URLEncoder.encode(page,"UTF-8")),"GET",null,true);JSONArray docs=J.arr(r,"documents");for(int i=0;i<docs.length();i++)s.merge(plain(docs.optJSONObject(i).optJSONObject("fields")));page=r.optString("nextPageToken");}while(!page.isEmpty()&&++pages<40);pulledAt=System.currentTimeMillis();}
  JSONArray pending=s.pending();for(int i=0;i<pending.length();i++){JSONObject local=pending.optJSONObject(i),remote=doc(path+"/"+local.optString("id"));JSONObject value=remote==null?null:plain(remote.optJSONObject("fields"));if(value!=null&&local.has("transitionFrom")){JSONObject rt=value.optJSONObject("timer"),lt=local.optJSONObject("timer");if(rt!=null&&!rt.optString("id").equals(local.optString("transitionFrom"))&&(lt==null||!rt.optString("id").equals(lt.optString("id")))){s.merge(value);s.ack(local);continue;}}JSONObject reconciled=TimerMath.pausedWinner(local,value);if(reconciled==null)reconciled=TimerMath.sessionWinner(local,value);if(reconciled!=null){J.set(reconciled,"updatedAt",Math.max(local.optLong("updatedAt"),value.optLong("updatedAt"))+1);J.set(reconciled,"rev",s.device+"-merged-"+J.id());s.merge(reconciled);local=reconciled;}if(value!=null&&!J.newer(local,value)){s.merge(value);s.ack(local);continue;}JSONObject w=write(path+"/"+local.optString("id"),local);J.set(w,"currentDocument",remote==null?J.o("exists",false):J.o("updateTime",remote.optString("updateTime")));commit(new JSONArray().put(w));s.ack(local);}status=(live!=null&&live.connected?"Live sync · ":"Sync reconnecting · ")+new java.text.SimpleDateFormat("HH:mm:ss",Locale.US).format(new Date());s.prefs.edit().putLong("lastSync",System.currentTimeMillis()).apply();}catch(Exception e){status=e.getMessage()==null?"Sync unavailable; changes saved on this phone":e.getMessage();}s.prefs.edit().putString("syncStatus",status).apply();}
  synchronized JSONObject createQrPair()throws Exception{
+  ensure();
   String code="Q"+J.id().replace("-","").toUpperCase(Locale.US);
-  String sp=space().isEmpty()?leaderboardUid():space();
-  boolean cloudReady=false;
-  try{
-   ensure();s.prefs.edit().putBoolean("cloud",true).apply();sp=space();
-   String path="pairingSessions/"+code;
-   JSONObject w=write(path,J.o("spaceId",sp,"issuer",uid,"closed",false,"count",0),"createdAt");
-   J.set(w.optJSONObject("update").optJSONObject("fields"),"expiresAt",J.o("timestampValue",Instant.ofEpochMilli(System.currentTimeMillis()+600000).toString()));
-   commit(new JSONArray().put(w));
-   cloudReady=true;
-  }catch(Exception ignored){}
-  JSONObject payload=J.o("app","regain-dhyan","project",config.optString("projectId"),"database",database(),"code",code,"space",sp,"compat",true,"cloudReady",cloudReady);
-  return J.o("code",code,"payload",payload.toString(),"cloudReady",cloudReady);
+  JSONObject w=write("pairingSessions/"+code,J.o("spaceId",space(),"issuer",uid,"closed",false,"count",0,"maxDevices",8),"createdAt");
+  J.set(w.optJSONObject("update").optJSONObject("fields"),"expiresAt",J.o("timestampValue",Instant.ofEpochMilli(SyncClock.now()+600000).toString()));
+  commit(new JSONArray().put(w));
+  s.prefs.edit().putBoolean("cloud",true).apply();
+  JSONObject payload=J.o("app","regain-dhyan","v",2,"project",config.optString("projectId"),"database",database(),"code",code,"kind","space-invite");
+  return J.o("code",code,"payload",payload.toString());
  }
- private static final String LB_ROOM="reaura-global-lb-4e92a7b1-2026";
- private static final String LB_TEXTDB="https://textdb.dev/api/data/"+LB_ROOM;
- private static final String LB_NTFY="https://ntfy.sh/"+LB_ROOM;
- synchronized String leaderboardUid(){String id=s.prefs.getString("lbClientUid","");if(!id.isEmpty())return id;if(uid!=null&&!uid.isEmpty())id=uid;else if(!s.prefs.getString("nativeUid","").isEmpty())id=s.prefs.getString("nativeUid","");else id="and_"+J.id().replace("-","").substring(0,12);s.prefs.edit().putString("lbClientUid",id).apply();return id;}
- private String rawText(String url,String method,String body,String content)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(10000);c.setReadTimeout(12000);c.setRequestMethod(method);if(body!=null){c.setDoOutput(true);c.setRequestProperty("Content-Type",content);try(OutputStream o=c.getOutputStream()){o.write(body.getBytes("UTF-8"));}}try{int code=c.getResponseCode();if(code>=400)throw new IOException("Leaderboard HTTP "+code);return NativeStore.read(c.getInputStream());}finally{c.disconnect();}}
+ String defaultRoot(){return "projects/"+config.optString("projectId")+"/databases/dhyan/documents";}
+ String defaultBase(){return "https://firestore.googleapis.com/v1/"+defaultRoot();}
+ synchronized boolean isGlobalLeaderboardCompanion(){String sp=space();if(sp.isEmpty())return false;String curUid=(uid!=null&&!uid.isEmpty())?uid:s.prefs.getString("nativeUid","");return !curUid.isEmpty()&&!sp.equals(curUid);}
  synchronized void publishGlobalLeaderboard(String name,long totalMinutes,long weekMinutes,int streak,int focusScore)throws Exception{publishGlobalLeaderboard(name,totalMinutes,weekMinutes,streak,focusScore,0);}
- synchronized void publishGlobalLeaderboard(String name,long totalMinutes,long weekMinutes,int streak,int focusScore,long distractMinutes)throws Exception{String myUid=leaderboardUid();String clean=(name==null||name.trim().isEmpty())?"Student":name.trim();if(clean.length()>60)clean=clean.substring(0,60);JSONObject data=J.o("uid",myUid,"name",clean,"totalMinutes",Math.max(0,totalMinutes),"distractMinutes",Math.max(0,distractMinutes),"weekMinutes",Math.max(0,weekMinutes),"streak",Math.max(0,streak),"focusScore",Math.max(0,Math.min(100,focusScore)),"updatedAt",System.currentTimeMillis());try{rawText(LB_NTFY,"POST",data.toString(),"application/json");}catch(Exception ignored){}JSONArray merged=fetchGlobalLeaderboardWithExtra(data);JSONArray cleanArr=new JSONArray();for(int i=0;i<merged.length();i++){JSONObject row=merged.optJSONObject(i);if(row==null)continue;JSONObject copy=new JSONObject(row.toString());copy.remove("isSelf");cleanArr.put(copy);}if(cleanArr.length()>0)rawText(LB_TEXTDB,"POST",cleanArr.toString(),"text/plain");}
- synchronized JSONArray fetchGlobalLeaderboard()throws Exception{return fetchGlobalLeaderboardWithExtra(null);}
- private JSONArray fetchGlobalLeaderboardWithExtra(JSONObject extra)throws Exception{String myUid=leaderboardUid();Map<String,JSONObject> byUid=new LinkedHashMap<>();long now=System.currentTimeMillis(),maxAge=120L*86400000L;boolean anyNetOk=false;
-  try{String txt=rawText(LB_TEXTDB,"GET",null,"text/plain").trim();anyNetOk=true;if(txt.startsWith("[")){JSONArray arr=new JSONArray(txt);for(int i=0;i<arr.length();i++)mergeLbRow(byUid,arr.optJSONObject(i),now,maxAge);}else if(txt.startsWith("{")){JSONObject obj=new JSONObject(txt);Iterator<String> it=obj.keys();while(it.hasNext())mergeLbRow(byUid,obj.optJSONObject(it.next()),now,maxAge);}}catch(Exception ignored){}
-  try{String nd=rawText(LB_NTFY+"/json?poll=1&since=all","GET",null,"application/json");anyNetOk=true;for(String line:nd.split("\\r?\\n")){String ln=line.trim();if(ln.isEmpty())continue;try{JSONObject msg=new JSONObject(ln);if(!"message".equals(msg.optString("event")))continue;String pl=msg.optString("message","").trim();if(pl.startsWith("{"))mergeLbRow(byUid,new JSONObject(pl),now,maxAge);}catch(Exception ignored){}}}catch(Exception ignored){}
-  if(extra!=null)mergeLbRow(byUid,extra,now,maxAge);
-  if(!anyNetOk&&extra==null)throw new IOException("Leaderboard service unreachable");
-  List<JSONObject> list=new ArrayList<>();for(JSONObject p:byUid.values()){JSONObject row=new JSONObject(p.toString());J.set(row,"isSelf",myUid.equals(row.optString("uid")));list.add(row);}
-  list.sort((a,b)->{int c=Long.compare(b.optLong("totalMinutes"),a.optLong("totalMinutes"));return c!=0?c:Long.compare(b.optLong("updatedAt"),a.optLong("updatedAt"));});
-  JSONArray out=new JSONArray();for(int i=0;i<Math.min(200,list.size());i++)out.put(list.get(i));return out;}
- private static void mergeLbRow(Map<String,JSONObject> map,JSONObject raw,long now,long maxAge){if(raw==null)return;String nm=raw.optString("name","").trim();if(nm.isEmpty())return;String u=raw.optString("uid",nm).trim();long ts=raw.optLong("updatedAt",0);if(ts>0&&now-ts>maxAge)return;JSONObject prev=map.get(u);if(prev==null||ts>=prev.optLong("updatedAt",0))map.put(u,raw);}
+ synchronized void publishGlobalLeaderboard(String name,long totalMinutes,long weekMinutes,int streak,int focusScore,long distractMinutes)throws Exception{
+  auth();
+  if(isGlobalLeaderboardCompanion())return;
+  String clean=(name==null||name.trim().isEmpty())?"Student":name.trim();
+  if(clean.length()>60)clean=clean.substring(0,60);
+  long tot=Math.max(0L,Math.min(2000000L,totalMinutes));
+  long wk=Math.max(0L,Math.min(20000L,weekMinutes));
+  long dist=Math.max(0L,Math.min(2000000L,distractMinutes));
+  int stk=Math.max(0,Math.min(5000,streak));
+  int fs=Math.max(0,Math.min(100,focusScore));
+  JSONObject data=J.o("uid",uid,"name",clean,"totalMinutes",tot,"weekMinutes",wk,"distractMinutes",dist,"streak",stk,"focusScore",fs,"updatedAt",SyncClock.now());
+  JSONObject write=J.o("update",J.o("name",defaultRoot()+"/globalLeaderboard/"+uid,"fields",fields(data)));
+  request(defaultBase()+":commit","POST",J.o("writes",new JSONArray().put(write)),true);
+ }
+ synchronized JSONArray fetchGlobalLeaderboard()throws Exception{
+  auth();
+  String ownerUid=isGlobalLeaderboardCompanion()?space():uid;
+  Map<String,JSONObject> byUid=new LinkedHashMap<>();
+  // Fetch the two indexed standings independently so a distraction leader
+  // outside the top focus scores still appears in the spotlight.
+  for(String field:new String[]{"totalMinutes","distractMinutes"}){
+   JSONObject query=J.o("from",new JSONArray().put(J.o("collectionId","globalLeaderboard")),
+    "orderBy",new JSONArray().put(J.o("field",J.o("fieldPath",field),"direction","DESCENDING")),
+    "limit",field.equals("totalMinutes")?100:1);
+   JSONArray results=J.arr(request(defaultBase()+":runQuery","POST",J.o("structuredQuery",query),true),"results");
+   for(int i=0;i<results.length();i++){
+    JSONObject result=results.optJSONObject(i);
+    JSONObject doc=result==null?null:result.optJSONObject("document");
+    if(doc==null)continue;
+    JSONObject row=plain(doc.optJSONObject("fields"));
+    if(!row.optString("name").trim().isEmpty())byUid.put(row.optString("uid"),row);
+   }
+  }
+  if(isGlobalLeaderboardCompanion()&&ownerUid!=null&&!ownerUid.isEmpty()&&!byUid.containsKey(ownerUid)){
+   try{
+    JSONObject ownerDoc=request(defaultBase()+"/globalLeaderboard/"+URLEncoder.encode(ownerUid,"UTF-8"),"GET",null,true);
+    JSONObject row=plain(ownerDoc.optJSONObject("fields"));
+    if(!row.optString("name","").trim().isEmpty()){
+     if(row.optString("uid","").isEmpty())J.set(row,"uid",ownerUid);
+     byUid.put(ownerUid,row);
+    }
+   }catch(IOException ignored){
+    if(ignored.getMessage()!=null&&!ignored.getMessage().startsWith("Cloud HTTP 404"))throw ignored;
+   }
+  }
+  List<JSONObject> list=new ArrayList<>();
+  for(JSONObject p:byUid.values()){
+   JSONObject row=new JSONObject(p.toString());
+   String rowUid=row.optString("uid","");
+   J.set(row,"isSelf",ownerUid!=null&&!ownerUid.isEmpty()&&ownerUid.equals(rowUid));
+   list.add(row);
+  }
+  list.sort((a,b)->{int c=Long.compare(b.optLong("totalMinutes"),a.optLong("totalMinutes"));if(c!=0)return c;c=Integer.compare(b.optInt("focusScore"),a.optInt("focusScore"));if(c!=0)return c;c=Integer.compare(b.optInt("streak"),a.optInt("streak"));return c!=0?c:a.optString("uid").compareTo(b.optString("uid"));});
+  JSONArray out=new JSONArray();for(int i=0;i<Math.min(200,list.size());i++)out.put(list.get(i));
+  return out;
+ }
  synchronized String createPair()throws Exception{ensure();s.prefs.edit().putBoolean("cloud",true).apply();String code=J.id().replace("-","").toUpperCase(Locale.US);JSONObject w=write("pairings/"+code,J.o("spaceId",space(),"issuer",uid,"usedBy",null),"createdAt");J.set(w.optJSONObject("update").optJSONObject("fields"),"expiresAt",J.o("timestampValue",Instant.ofEpochMilli(System.currentTimeMillis()+600000).toString()));commit(new JSONArray().put(w));return code.replaceAll("(.{4})(?!$)","$1-");}
- synchronized void changeDatabase(String db){if(!db.equals(database())){s.changeSpace();s.prefs.edit().putString("databaseId",db).remove("nativeSpace").remove("primaryPhone").remove("primaryMode").apply();}}
+ synchronized void changeDatabase(String db){if(!db.equals(database())){s.changeSpace();s.prefs.edit().putString("databaseId",db).remove("nativeSpace").remove("confirmedOwnerUid").remove("primaryPhone").remove("primaryMode").apply();}}
  synchronized void join(String input)throws Exception{String oldDb=database();try{joinInternal(input);}catch(Exception e){s.prefs.edit().putString("databaseId",oldDb).apply();throw e;}}
- private void joinInternal(String input)throws Exception{String priorDb=database();String code=input.trim();if(code.startsWith("{")){JSONObject j=J.obj(code);String db=j.optString("database","dhyan");if(!db.matches("[a-z][a-z0-9-]{2,62}|\\(default\\)"))throw new IOException("Invalid database.");s.prefs.edit().putString("databaseId",db).apply();code=j.optString("code");}code=code.replaceAll("[\\s-]","").toUpperCase(Locale.US);if(!code.matches("Q?[A-F0-9]{32}"))throw new IOException("Paste the complete pairing code or QR text.");auth();boolean qr=code.startsWith("Q");String path=(qr?"pairingSessions/":"pairings/")+code;JSONObject invite=doc(path);if(invite==null)throw new IOException("Pairing code not found.");JSONObject p=plain(invite.optJSONObject("fields"));if(Instant.parse(p.optString("expiresAt")).toEpochMilli()<=System.currentTimeMillis()||p.optBoolean("closed"))throw new IOException("Pairing code expired.");String target=p.optString("spaceId");JSONArray writes=new JSONArray();JSONObject w;
+ private void joinInternal(String input)throws Exception{String priorDb=database();String code=input.trim();if(code.startsWith("{")){JSONObject j=J.obj(code);if(!"regain-dhyan".equals(j.optString("app"))||!config.optString("projectId").equals(j.optString("project")))throw new IOException("QR is for a different app or project.");String db=j.optString("database",database());if(!db.matches("[a-z][a-z0-9-]{2,62}|\\(default\\)"))throw new IOException("Invalid database.");s.prefs.edit().putString("databaseId",db).apply();code=j.optString("code");}code=code.replaceAll("[\\s-]","").toUpperCase(Locale.US);if(!code.matches("Q?[A-F0-9]{32}"))throw new IOException("Paste the complete pairing code or QR text.");auth();boolean qr=code.startsWith("Q");String path=(qr?"pairingSessions/":"pairings/")+code;JSONObject invite=doc(path);if(invite==null)throw new IOException("Pairing code not found.");JSONObject p=plain(invite.optJSONObject("fields"));if(Instant.parse(p.optString("expiresAt")).toEpochMilli()<=System.currentTimeMillis()||p.optBoolean("closed"))throw new IOException("Pairing code expired.");String target=p.optString("spaceId");if(target.equals(space())&&priorDb.equals(database()))throw new IOException("Already linked to this space.");if(qr&&p.optInt("count")>=p.optInt("maxDevices",8))throw new IOException("QR full. Create a new QR on the other device.");JSONArray writes=new JSONArray();JSONObject w;
  if(qr){w=J.o("transform",J.o("document",root()+"/"+path,"fieldTransforms",new JSONArray().put(J.o("fieldPath","count","increment",J.o("integerValue","1")))));writes.put(write(path+"/claims/"+uid,J.o("uid",uid,"spaceId",target),"joinedAt"));}else{if(!p.isNull("usedBy"))throw new IOException("Pairing code already used.");w=write(path,J.o("usedBy",uid));J.set(w,"updateMask",J.o("fieldPaths",new JSONArray().put("usedBy")));}
- J.set(w,"currentDocument",J.o("updateTime",invite.optString("updateTime")));writes.put(w);writes.put(write("spaces/"+target+"/members/"+uid,J.o("uid",uid,"label",android.os.Build.MODEL,"invite",code),"addedAt"));commit(writes);if(!target.equals(space())||!priorDb.equals(database()))s.changeSpace();s.prefs.edit().putString("nativeSpace",target).putBoolean("cloud",true).putBoolean("legacyHistory",false).remove("liveStatus").apply();sync();}
+ J.set(w,"currentDocument",J.o("updateTime",invite.optString("updateTime")));writes.put(w);writes.put(write("spaces/"+target+"/members/"+uid,J.o("uid",uid,"label",android.os.Build.MODEL,"invite",code),"addedAt"));commit(writes);if(!target.equals(space())||!priorDb.equals(database()))s.changeSpace();s.prefs.edit().putString("nativeSpace",target).putBoolean("cloud",true).putBoolean("legacyHistory",false).remove("liveStatus").remove("confirmedOwnerUid").remove("primaryPhone").remove("primaryMode").apply();sync();}
  synchronized JSONArray devices()throws Exception{ensure();JSONObject j=request(base()+"/spaces/"+space()+"/members?pageSize=100","GET",null,true);JSONArray a=J.arr(j,"documents"),out=new JSONArray();for(int i=0;i<a.length();i++)out.put(plain(a.optJSONObject(i).optJSONObject("fields")));return out;}
  synchronized void revoke(String other)throws Exception{ensure();if(other.equals(uid))throw new IOException("Choose a different device.");JSONObject w=write("spaces/"+space()+"/members/"+other,J.o("revoked",true,"revokedBy",uid),"revokedAt");J.set(w,"updateMask",J.o("fieldPaths",new JSONArray().put("revoked").put("revokedBy")));commit(new JSONArray().put(w));}
 }

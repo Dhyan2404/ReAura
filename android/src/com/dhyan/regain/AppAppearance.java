@@ -6,11 +6,13 @@ import android.graphics.*;
 import android.media.ExifInterface;
 import android.net.Uri;
 import java.io.*;
+import java.util.HashMap;
 
 /** Appearance is local to the Activity; overlays and blocking services keep their own palette. */
 final class AppAppearance {
  private static Bitmap cachedBg;
  private static String cachedBgKey="";
+ private static final HashMap<String,Bitmap> thumbCache=new HashMap<>();
 
  static String choice(Context c){return c.getSharedPreferences("appearance",0).getString("theme","bw");}
  static boolean bw(Context c){return c instanceof MainActivity&&"bw".equals(choice(c));}
@@ -27,8 +29,31 @@ final class AppAppearance {
  static boolean is24h(Context c){return "24h".equals(c.getSharedPreferences("appearance",0).getString("timeFormat","12h"));}
  static void setTimeFormat24h(Context c,boolean is24){c.getSharedPreferences("appearance",0).edit().putString("timeFormat",is24?"24h":"12h").apply();}
 
- static String bgPreset(Context c){return c.getSharedPreferences("appearance",0).getString("bgPreset","none");}
- static void setBgPreset(Context c,String preset){c.getSharedPreferences("appearance",0).edit().putString("bgPreset",preset==null?"none":preset).apply();}
+ static String bgPreset(Context c){
+  String p=c.getSharedPreferences("appearance",0).getString("bgPreset","none");
+  return (p==null||p.isEmpty())?"none":p;
+ }
+ static void setBgPreset(Context c,String preset){
+  String clean=(preset==null||preset.isEmpty())?"none":preset;
+  c.getSharedPreferences("appearance",0).edit().putString("bgPreset",clean).apply();
+ }
+ static String bgAssetPath(String preset){
+  if("titanium".equals(preset))return "media/intro-bg.jpg";
+  if("liquid".equals(preset))return "media/bg-liquid.jpg";
+  if("cobalt".equals(preset))return "media/bg-cobalt.jpg";
+  if("violet".equals(preset))return "media/bg-violet-silk.jpg";
+  if("forest".equals(preset))return "media/bg-forest-glass.jpg";
+  if("crimson".equals(preset))return "media/bg-crimson.jpg";
+  if("goldsand".equals(preset))return "media/bg-gold-sand.jpg";
+  if("cyanice".equals(preset))return "media/bg-cyan-ice.jpg";
+  if("rosequartz".equals(preset))return "media/bg-rose-quartz.jpg";
+  if("amber".equals(preset))return "media/bg-amber-ember.jpg";
+  if("nebula".equals(preset))return "media/bg-nebula-indigo.jpg";
+  if("silver".equals(preset))return "media/bg-silver-wave.jpg";
+  if("mint".equals(preset))return "media/bg-emerald-mint.jpg";
+  return null;
+ }
+ static boolean isPresetBg(String preset){return bgAssetPath(preset)!=null||"custom".equals(preset);}
  static int bgDim(Context c){return Math.max(0,Math.min(85,c.getSharedPreferences("appearance",0).getInt("bgDim",45)));}
  static void setBgDim(Context c,int dim){c.getSharedPreferences("appearance",0).edit().putInt("bgDim",Math.max(0,Math.min(85,dim))).apply();}
  static long bgRev(Context c){return c.getSharedPreferences("appearance",0).getLong("bgRev",0L);}
@@ -65,17 +90,70 @@ final class AppAppearance {
 
  static synchronized Bitmap bgBitmap(Context c){
   String preset=bgPreset(c);
-  if(!"titanium".equals(preset)&&!"liquid".equals(preset)&&!"custom".equals(preset))return null;
+  if(!isPresetBg(preset))return null;
   String key=preset+"#"+bgRev(c);
   if(key.equals(cachedBgKey)&&cachedBg!=null&&!cachedBg.isRecycled())return cachedBg;
   Bitmap next=null;
-  try{
-   if("titanium".equals(preset)){try(InputStream is=c.getAssets().open("media/intro-bg.jpg")){next=BitmapFactory.decodeStream(is);}}
-   else if("liquid".equals(preset)){try(InputStream is=c.getAssets().open("media/bg-liquid.jpg")){next=BitmapFactory.decodeStream(is);}}
-   else if("custom".equals(preset)){File f=new File(c.getFilesDir(),"bg_custom.jpg");if(f.exists())next=BitmapFactory.decodeFile(f.getAbsolutePath());}
-  }catch(Exception ignored){}
+  if("custom".equals(preset)){
+   try{File f=new File(c.getFilesDir(),"bg_custom.jpg");if(f.exists())next=BitmapFactory.decodeFile(f.getAbsolutePath());}catch(Exception ignored){}
+  }else{
+   String assetPath=bgAssetPath(preset);
+   if(assetPath!=null){
+    try(InputStream is=c.getAssets().open(assetPath)){next=BitmapFactory.decodeStream(is);}catch(Exception ignored){}
+    if(next==null&&!"media/bg-liquid.jpg".equals(assetPath)){
+     try(InputStream is=c.getAssets().open("media/bg-liquid.jpg")){next=BitmapFactory.decodeStream(is);}catch(Exception ignored){}
+    }
+   }
+  }
   cachedBg=next;cachedBgKey=key;
   return next;
+ }
+
+ static synchronized Bitmap bgThumbnail(Context c,String preset,int reqW,int reqH){
+  if(!isPresetBg(preset))return null;
+  String cacheKey=preset+"#"+("custom".equals(preset)?bgRev(c):0L)+"#"+reqW+"x"+reqH;
+  Bitmap cached=thumbCache.get(cacheKey);
+  if(cached!=null&&!cached.isRecycled())return cached;
+  int w=Math.max(1,reqW),h=Math.max(1,reqH);
+  BitmapFactory.Options bounds=new BitmapFactory.Options();
+  bounds.inJustDecodeBounds=true;
+  Bitmap thumb=null;
+  if("custom".equals(preset)){
+   try{
+    File f=new File(c.getFilesDir(),"bg_custom.jpg");
+    if(!f.exists())return null;
+    BitmapFactory.decodeFile(f.getAbsolutePath(),bounds);
+    BitmapFactory.Options opts=new BitmapFactory.Options();
+    opts.inSampleSize=calcInSampleSize(bounds,w,h);
+    opts.inPreferredConfig=Bitmap.Config.RGB_565;
+    thumb=BitmapFactory.decodeFile(f.getAbsolutePath(),opts);
+   }catch(Exception ignored){}
+  }else{
+   String assetPath=bgAssetPath(preset);
+   if(assetPath!=null){
+    try(InputStream is=c.getAssets().open(assetPath)){BitmapFactory.decodeStream(is,null,bounds);}catch(Exception ignored){}
+    if(bounds.outWidth>0&&bounds.outHeight>0){
+     BitmapFactory.Options opts=new BitmapFactory.Options();
+     opts.inSampleSize=calcInSampleSize(bounds,w,h);
+     opts.inPreferredConfig=Bitmap.Config.RGB_565;
+     try(InputStream is=c.getAssets().open(assetPath)){thumb=BitmapFactory.decodeStream(is,null,opts);}catch(Exception ignored){}
+    }
+   }
+  }
+  if(thumb!=null){
+   if(thumbCache.size()>=24)thumbCache.clear();
+   thumbCache.put(cacheKey,thumb);
+  }
+  return thumb;
+ }
+
+ private static int calcInSampleSize(BitmapFactory.Options bounds,int reqW,int reqH){
+  int sample=1;
+  if(bounds.outHeight>reqH||bounds.outWidth>reqW){
+   int halfH=bounds.outHeight/2,halfW=bounds.outWidth/2;
+   while((halfH/sample)>=reqH&&(halfW/sample)>=reqW)sample*=2;
+  }
+  return Math.max(1,sample);
  }
 
  static int ink(Context c){return bw(c)?0xffffffff:light(c)?0xff132239:0xfff1f6ff;}

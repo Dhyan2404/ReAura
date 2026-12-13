@@ -1,260 +1,308 @@
 package com.dhyan.regain.v4;
 
-import android.animation.*;
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.content.Context;
 import android.graphics.*;
+import android.os.Build;
 import android.view.*;
-import android.view.animation.OvershootInterpolator;
-import android.widget.*;
+import android.view.animation.LinearInterpolator;
+import android.widget.FrameLayout;
 
-/**
- * Next-level Regain Focus & Stopwatch Completion Effect:
- * Attaches to Window DecorView so it is ALWAYS visible full-screen even when scrolled.
- * 1) Sweeping ember burn line dissolves the timer bar into ash cinders + bright comet particles.
- * 2) Embers arc in swirling vortex helices straight to the Daily Goal card.
- * 3) Double shockwaves + overshoot bounce + optional Daily Goal Complete fireworks!
- */
+/** Carries a saved session from the captured timer circle to the live Daily Goal orbit. */
 final class AshToGoalOverlay extends View {
- private static final class Particle {
-  int kind; // 0 = ash cinder, 1 = comet ember to goal, 2 = goal-complete firework burst
-  float sx, sy, px, py, cx, cy, vx, vy, size, delay, dur, seed;
-  int color;
+ private static final int PAIRS = 11;
+ private static final int IGNITION_MS = 220;
+ private static final int IMPACT_MS = 840;
+ private static final int DURATION_MS = 1720;
+ private static final int CORE = 0xffbae6fd;
+ private static final int SKY = 0xff38bdf8;
+ private static final int BLUE = 0xff0ea5e9;
+ private static final int DEEP_BLUE = 0xff2563eb;
+
+ private static final class Orb {
+  float sx, sy, c1x, c1y;
+  float landingX, landingY; // Unit vector from the goal center to the contact point.
+  float size, igniteMs, launchMs, landMs;
  }
 
- private final Particle[] particles;
- private final Paint ashPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
- private final Paint emberPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
- private final Paint corePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
- private final Paint burnLinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
- private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+ private final Orb[] orbs = new Orb[PAIRS * 2];
+ private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+ private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
+ private final Paint core = new Paint(Paint.ANTI_ALIAS_FLAG);
  private final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
- private final Paint pillBorder = new Paint(Paint.ANTI_ALIAS_FLAG);
  private final Paint pillText = new Paint(Paint.ANTI_ALIAS_FLAG);
- private final RectF sourceRect;
- private final float tx, ty;
- private final long addedMs;
+ private final RectF ringBounds = new RectF();
+ private final RectF pillRect = new RectF();
+ private final int[] origin = new int[2], orbit = new int[2];
+ private final float dp, ringCx, ringCy, ringR;
+ private final View goalHero;
  private final boolean goalComplete;
- private final View heroTarget;
+ private final String pillLabel;
+ private final float pillTextOffsetY, pillWidth;
+
+ private float tx, ty, targetRingRadius;
  private ValueAnimator anim;
- private float elapsedSec = 0f;
- private boolean impactFired = false;
+ private float elapsedMs;
+ private boolean impactFired;
 
  static void play(Activity host, RectF capturedSourceRect, View timerFallback, View goalHero, long sessionMs, boolean goalComplete) {
-  if (host == null || !NativeUI.motion(host)) return;
+  if (host == null || host.isFinishing() || host.isDestroyed() || !NativeUI.motion(host)) return;
   ViewGroup decor = (ViewGroup) host.getWindow().getDecorView();
-  if (decor == null) return;
+  if (!decor.isAttachedToWindow() || decor.getWidth() <= 0 || decor.getHeight() <= 0) return;
 
-  int[] dLoc = new int[2];
-  decor.getLocationInWindow(dLoc);
-  int sw = decor.getWidth(), sh = decor.getHeight();
-  if (sw <= 0 || sh <= 0) return;
-
-  RectF sRect = capturedSourceRect != null && capturedSourceRect.width() > 0 ? new RectF(capturedSourceRect) : new RectF(sw * 0.12f, sh * 0.45f, sw * 0.88f, sh * 0.62f);
-  if (capturedSourceRect == null && timerFallback != null && timerFallback.getWidth() > 0) {
-   int[] sl = new int[2];
-   timerFallback.getLocationInWindow(sl);
-   sRect.set(sl[0] - dLoc[0], sl[1] - dLoc[1], sl[0] - dLoc[0] + timerFallback.getWidth(), sl[1] - dLoc[1] + timerFallback.getHeight());
+  // MainActivity captures the old timer in decor coordinates before rebuilding the screen.
+  RectF sourceRect = capturedSourceRect;
+  if (sourceRect == null || sourceRect.isEmpty()) {
+   if (timerFallback == null || timerFallback.getWidth() <= 0 || timerFallback.getHeight() <= 0) return;
+   int[] d = new int[2], t = new int[2];
+   decor.getLocationInWindow(d);
+   timerFallback.getLocationInWindow(t);
+   float x = t[0] - d[0], y = t[1] - d[1];
+   sourceRect = new RectF(x, y, x + timerFallback.getWidth(), y + timerFallback.getHeight());
   }
 
-  float targetX = sw * 0.56f;
-  float targetY = NativeUI.dp(host, 148);
-  if (goalHero != null && goalHero.getWidth() > 0) {
-   int[] gl = new int[2];
-   goalHero.getLocationInWindow(gl);
-   targetX = (gl[0] - dLoc[0]) + goalHero.getWidth() * 0.62f;
-   float gy = (gl[1] - dLoc[1]) + goalHero.getHeight() * 0.48f;
-   // If hero was scrolled slightly above top, target top safe anchor so explosion stays visible!
-   targetY = Math.max(NativeUI.dp(host, 118), Math.min(sh * 0.42f, gy));
-  }
-
-  if (timerFallback != null) {
-   timerFallback.animate().cancel();
-   timerFallback.setScaleX(0.95f);
-   timerFallback.setScaleY(0.95f);
-   timerFallback.setAlpha(0.45f);
-   timerFallback.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(480).setInterpolator(new OvershootInterpolator(1.7f)).start();
-  }
-
-  AshToGoalOverlay ov = new AshToGoalOverlay(host, sRect, targetX, targetY, Math.max(1000L, sessionMs), goalComplete, goalHero);
-  decor.addView(ov, new FrameLayout.LayoutParams(-1, -1));
-  ov.start();
+  AshToGoalOverlay overlay = new AshToGoalOverlay(host, sourceRect, goalHero, sessionMs, goalComplete);
+  decor.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
+  overlay.start(host);
  }
 
- private AshToGoalOverlay(Context c, RectF sRect, float tx, float ty, long addedMs, boolean goalComplete, View heroTarget) {
-  super(c);
-  this.sourceRect = sRect;
-  this.tx = tx;
-  this.ty = ty;
-  this.addedMs = addedMs;
+ private AshToGoalOverlay(Activity host, RectF sourceRect, View goalHero, long sessionMs, boolean goalComplete) {
+  super(host);
+  this.goalHero = goalHero;
   this.goalComplete = goalComplete;
-  this.heroTarget = heroTarget;
-  setElevation(NativeUI.dp(c, 50));
+  dp = getResources().getDisplayMetrics().density;
+  ringCx = sourceRect.centerX();
+  ringCy = sourceRect.centerY();
+  ringR = Math.max(48f * dp, Math.min(140f * dp, Math.min(sourceRect.width(), sourceRect.height()) * 0.46f));
+  ringBounds.set(ringCx - ringR, ringCy - ringR, ringCx + ringR, ringCy + ringR);
+  setElevation(50f * dp);
+  setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
 
-  emberPaint.setStyle(Paint.Style.STROKE);
-  emberPaint.setStrokeCap(Paint.Cap.ROUND);
-  corePaint.setColor(0xffffffff);
-  burnLinePaint.setStyle(Paint.Style.STROKE);
-  burnLinePaint.setStrokeCap(Paint.Cap.ROUND);
-  ringPaint.setStyle(Paint.Style.STROKE);
-  pillPaint.setColor(goalComplete ? 0xff422006 : 0xff064e3b);
-  pillBorder.setStyle(Paint.Style.STROKE);
-  pillBorder.setStrokeWidth(NativeUI.dp(c, 1.5f));
-  pillBorder.setColor(goalComplete ? 0xfffbbf24 : 0xff34d399);
-  pillText.setColor(goalComplete ? 0xfffef08a : 0xff6ee7b7);
-  pillText.setTextSize(NativeUI.dp(c, 14f));
-  pillText.setTypeface(NativeUI.font(c, true));
+  View decor = host.getWindow().getDecorView();
+  decor.getLocationInWindow(origin);
+  tx = decor.getWidth() * 0.56f;
+  ty = 148f * dp;
+  targetRingRadius = 33f * dp;
+  updateTarget();
+  initOrbs();
+
+  stroke.setStyle(Paint.Style.STROKE);
+  stroke.setStrokeCap(Paint.Cap.ROUND);
+  // A single unit-space shader is shared by every orb at every size.
+  halo.setShader(new RadialGradient(0f, 0f, 4.5f,
+   new int[]{CORE, SKY, 0x990ea5e9, 0x402563eb, 0x002563eb},
+   new float[]{0f, 0.22f, 0.40f, 0.68f, 1f}, Shader.TileMode.CLAMP));
+  core.setColor(CORE);
+
+  boolean light = AppAppearance.light(host);
+  pillPaint.setColor(light ? 0xffffffff : 0xff0b192c);
+  pillText.setColor(light ? 0xff0f172a : 0xfff0f9ff);
+  pillText.setTextSize(13.5f * dp);
+  pillText.setTypeface(NativeUI.font(host, true));
   pillText.setTextAlign(Paint.Align.CENTER);
+  pillTextOffsetY = -(pillText.ascent() + pillText.descent()) * 0.5f;
+  long mins = sessionMs / 60000L;
+  String delta = mins == 0 ? "+" + Math.max(1L, sessionMs / 1000L) + "s"
+   : (mins < 60L ? "+" + mins + "m" : "+" + J.duration(sessionMs));
+  pillLabel = goalComplete ? "★ " + delta + " · Goal" : delta;
+  pillWidth = pillText.measureText(pillLabel) + 28f * dp;
+ }
 
-  int count = goalComplete ? 240 : 180;
-  particles = new Particle[count];
-  int[] emberPalette = {0xff6ee7b7, 0xff34d399, 0xfffde047, 0xffffffff, 0xff60a5fa};
-  int[] fwPalette = {0xfffbbf24, 0xff34d399, 0xfffef08a, 0xffa78bfa, 0xfffb7185};
-  float d = NativeUI.dp(c, 1);
-
-  for (int i = 0; i < count; i++) {
-   Particle p = new Particle();
-   if (goalComplete && i >= 180) {
-    p.kind = 2; // Goal-complete firework spark bursting from hero center
-    double ang = (Math.PI * 2.0) * ((i - 180) / 60.0) + (Math.random() - 0.5) * 0.2;
-    float spd = (110f + (float) Math.random() * 190f) * d;
-    p.sx = tx;
-    p.sy = ty;
-    p.px = tx;
-    p.py = ty;
-    p.vx = (float) Math.cos(ang) * spd;
-    p.vy = (float) Math.sin(ang) * spd;
-    p.size = (2.8f + (float) Math.random() * 3.2f) * d;
-    p.color = fwPalette[i % fwPalette.length];
-    p.delay = 0.78f + (float) Math.random() * 0.14f;
-    p.dur = 0.72f + (float) Math.random() * 0.35f;
-    p.seed = (float) Math.random() * 6.28f;
-   } else {
-    float normX = (i % 90) / 90f;
-    p.kind = (i % 5 == 0 || i % 5 == 3) ? 0 : 1; // 40% ash cinders, 60% flying embers
-    p.sx = sRect.left + normX * sRect.width();
-    p.sy = sRect.top + sRect.height() * (0.14f + (float) Math.random() * 0.72f);
-    p.px = p.sx;
-    p.py = p.sy;
-    p.cx = (p.sx + tx) * 0.5f + ((float) Math.random() - 0.5f) * 200f * d;
-    p.cy = Math.min(p.sy, ty) - (65f + (float) Math.random() * 165f) * d;
-    p.vx = ((float) Math.random() - 0.5f) * 110f * d;
-    p.vy = (35f + (float) Math.random() * 110f) * d;
-    p.size = (p.kind == 0 ? (3.2f + (float) Math.random() * 3.8f) : (2.8f + (float) Math.random() * 3.8f)) * d;
-    p.color = p.kind == 0 ? (i % 2 == 0 ? 0xff71717a : 0xffe4e4e7) : emberPalette[i % emberPalette.length];
-    p.delay = normX * 0.28f; // Sweeping left-to-right burn wave!
-    p.dur = p.kind == 0 ? (0.76f + (float) Math.random() * 0.42f) : (0.64f + (float) Math.random() * 0.30f);
-    p.seed = (float) (Math.random() * Math.PI * 2.0);
-   }
-   particles[i] = p;
+ private void updateTarget() {
+  if (goalHero == null || !goalHero.isAttachedToWindow()) return;
+  if (goalHero instanceof GoalHero && ((GoalHero) goalHero).getOrbitCenterInWindow(orbit)) {
+   tx = orbit[0] - origin[0];
+   ty = orbit[1] - origin[1];
+   float radius = ((GoalHero) goalHero).getOrbitRingRadiusPx();
+   if (radius > 0f) targetRingRadius = radius;
+  } else if (goalHero.getWidth() > 0) {
+   goalHero.getLocationInWindow(orbit);
+   tx = orbit[0] - origin[0] + goalHero.getWidth() * 0.62f;
+   ty = orbit[1] - origin[1] + goalHero.getHeight() * 0.48f;
   }
  }
 
- void start() {
-  anim = ValueAnimator.ofFloat(0f, 1.72f);
-  anim.setDuration(1720L);
-  anim.setInterpolator(new android.view.animation.LinearInterpolator());
+ private void initOrbs() {
+  double approach = Math.atan2(ringCy - ty, ringCx - tx);
+  for (int i = 0; i < orbs.length; i++) {
+   Orb o = orbs[i] = new Orb();
+   int step = i % PAIRS;
+   double angle = Math.PI * (i / (double) PAIRS - 0.5);
+   float ux = (float) Math.cos(angle), uy = (float) Math.sin(angle);
+   o.sx = ringCx + ringR * ux;
+   o.sy = ringCy + ringR * uy;
+   // Leave the rim outward with a clockwise bias, then bend into the near side of the goal.
+   o.c1x = o.sx + ringR * (0.48f * ux - 0.52f * uy);
+   o.c1y = o.sy + ringR * (0.48f * uy + 0.52f * ux);
+   double contact = approach + Math.sin(angle - approach) * 1.24;
+   o.landingX = (float) Math.cos(contact);
+   o.landingY = (float) Math.sin(contact);
+   o.size = (2.4f + (i * 7 % 5) * 0.42f) * dp;
+   o.igniteMs = step * 180f / PAIRS;
+   o.launchMs = 105f + o.igniteMs;
+   o.landMs = IMPACT_MS + (step - PAIRS / 2) * 12f;
+  }
+ }
+
+ private void start(Activity host) {
+  anim = ValueAnimator.ofFloat(0f, 1f);
+  anim.setDuration(DURATION_MS);
+  anim.setInterpolator(new LinearInterpolator());
   anim.addUpdateListener(a -> {
-   elapsedSec = (float) a.getAnimatedValue();
-   if (!impactFired && elapsedSec >= 0.78f) {
+   if (host.isFinishing() || host.isDestroyed()) {
+    a.cancel();
+    return;
+   }
+   elapsedMs = a.getAnimatedFraction() * DURATION_MS;
+   if (!impactFired && elapsedMs >= IMPACT_MS) {
     impactFired = true;
-    if (heroTarget != null) {
-     heroTarget.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
-     heroTarget.animate().cancel();
-     heroTarget.animate().scaleX(1.045f).scaleY(1.045f).setDuration(170).withEndAction(() ->
-      heroTarget.animate().scaleX(1f).scaleY(1f).setDuration(340).setInterpolator(new OvershootInterpolator(2.1f)).start()
-     ).start();
+    if (goalHero != null && goalHero.isAttachedToWindow()) {
+     goalHero.performHapticFeedback(Build.VERSION.SDK_INT >= 30
+      ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY);
+     if (goalHero instanceof GoalHero) ((GoalHero) goalHero).triggerAuraAbsorb(goalComplete);
     }
    }
    invalidate();
   });
   anim.addListener(new AnimatorListenerAdapter() {
    @Override public void onAnimationEnd(Animator animation) {
-    ViewGroup parent = (ViewGroup) getParent();
-    if (parent != null) parent.removeView(AshToGoalOverlay.this);
+    anim = null;
+    ViewParent parent = getParent();
+    if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(AshToGoalOverlay.this);
    }
   });
   anim.start();
  }
 
+ @Override protected void onDetachedFromWindow() {
+  if (anim != null) {
+   // External detach is already removing us. Cancel without re-entering removeView.
+   anim.removeAllListeners();
+   anim.removeAllUpdateListeners();
+   anim.cancel();
+   anim = null;
+  }
+  super.onDetachedFromWindow();
+ }
+
  @Override protected void onDraw(Canvas canvas) {
-  float density = NativeUI.dp(getContext(), 1);
+  // The page may still be scrolling to the goal during takeoff.
+  getLocationInWindow(origin);
+  updateTarget();
+  if (elapsedMs < IGNITION_MS) drawIgnition(canvas);
+  if (elapsedMs >= IMPACT_MS) drawAbsorption(canvas);
+  for (Orb orb : orbs) {
+   if (elapsedMs >= orb.igniteMs && elapsedMs < orb.landMs + 60f) drawOrb(canvas, orb);
+  }
+ }
 
-  // Incandescent sweep burn line across timer card (0.0s -> 0.34s)
-  if (elapsedSec <= 0.36f) {
-   float pSweep = elapsedSec / 0.36f;
-   float bx = sourceRect.left + pSweep * sourceRect.width();
-   int ba = (int) Math.max(0, Math.min(255, Math.round(230 * Math.sin(pSweep * Math.PI))));
-   burnLinePaint.setColor(0x00fde047 | (ba << 24));
-   burnLinePaint.setStrokeWidth(4f * density);
-   canvas.drawLine(bx, sourceRect.top + 8f * density, bx, sourceRect.bottom - 8f * density, burnLinePaint);
+ private void setStroke(int color, float width, float alpha) {
+  stroke.setColor(color);
+  stroke.setStrokeWidth(width * dp);
+  stroke.setAlpha(Math.round(alpha));
+ }
+
+ private void drawIgnition(Canvas canvas) {
+  float t = elapsedMs / IGNITION_MS;
+  float pulse = (float) Math.sin(Math.PI * t);
+  setStroke(DEEP_BLUE, 13f, 48f * pulse);
+  canvas.drawCircle(ringCx, ringCy, ringR, stroke);
+  setStroke(SKY, 5f, 128f * pulse);
+  canvas.drawCircle(ringCx, ringCy, ringR, stroke);
+  setStroke(CORE, 1.4f, 210f * pulse);
+  canvas.drawCircle(ringCx, ringCy, ringR, stroke);
+
+  // Opposite arc tips light each pair of orbs as they pass.
+  float sweep = Math.min(180f, elapsedMs);
+  float length = Math.min(68f, sweep);
+  for (int i = 0; i < 2; i++) {
+   float tip = -90f + 180f * i + sweep;
+   setStroke(BLUE, 9f, 112f * pulse);
+   canvas.drawArc(ringBounds, tip - length, length, false, stroke);
+   setStroke(SKY, 4f, 255f * pulse);
+   canvas.drawArc(ringBounds, tip - length, length, false, stroke);
+   setStroke(CORE, 2f, 255f * pulse);
+   canvas.drawArc(ringBounds, tip - length * 0.65f, length * 0.65f, false, stroke);
+  }
+ }
+
+ private static float unit(float value) {
+  return Math.max(0f, Math.min(1f, value));
+ }
+
+ private static float cubic(float start, float c1, float c2, float end, float t) {
+  float u = 1f - t;
+  return u * u * u * start + 3f * u * t * (u * c1 + t * c2) + t * t * t * end;
+ }
+
+ private void drawOrb(Canvas canvas, Orb o) {
+  float endX = tx + targetRingRadius * o.landingX;
+  float endY = ty + targetRingRadius * o.landingY;
+  float approach = Math.min(86f * dp, ringR * 0.85f);
+  float c2x = endX + approach * o.landingX;
+  float c2y = endY + approach * o.landingY;
+  float alpha = unit((elapsedMs - o.igniteMs) / 42f) * unit((o.landMs + 60f - elapsedMs) / 60f);
+  float flightMs = o.landMs - o.launchMs;
+  float t = unit((elapsedMs - o.launchMs) / flightMs);
+  float u = t * t * (2f - t);
+  float headX = cubic(o.sx, o.c1x, c2x, endX, u);
+  float headY = cubic(o.sy, o.c1y, c2y, endY, u);
+
+  // Sample earlier positions on the same cubic so the tail follows every bend.
+  float x = headX, y = headY;
+  for (int i = 1; i <= 5 && t > 0f; i++) {
+   t = unit((elapsedMs - o.launchMs - i * 12f) / flightMs);
+   u = t * t * (2f - t);
+   float px = cubic(o.sx, o.c1x, c2x, endX, u);
+   float py = cubic(o.sy, o.c1y, c2y, endY, u);
+   float fade = (6f - i) * 0.2f;
+   setStroke(BLUE, 6f * fade, 58f * fade * alpha);
+   canvas.drawLine(x, y, px, py, stroke);
+   setStroke(SKY, 2.4f * fade, 166f * fade * alpha);
+   canvas.drawLine(x, y, px, py, stroke);
+   x = px;
+   y = py;
   }
 
-  for (Particle p : particles) {
-   float t = (elapsedSec - p.delay) / p.dur;
-   if (t < 0f || t > 1f) continue;
-   if (p.kind == 0) {
-    float x = p.sx + p.vx * t + (float) Math.sin(t * 12f + p.seed) * 10f * density;
-    float y = p.sy + p.vy * t * t + (float) Math.cos(t * 8f + p.seed) * 6f * density;
-    int a = Math.max(0, Math.min(255, Math.round(225f * (1f - t))));
-    ashPaint.setColor((p.color & 0xffffff) | (a << 24));
-    canvas.save();
-    canvas.translate(x, y);
-    canvas.rotate((t * 320f) + p.seed * 50f);
-    canvas.drawRect(-p.size / 2f, -p.size / 2f, p.size / 2f, p.size * 0.42f, ashPaint);
-    canvas.restore();
-   } else if (p.kind == 1) {
-    float ease = 1f - (float) Math.pow(1f - t, 2.3);
-    float inv = 1f - ease;
-    float x = inv * inv * p.sx + 2f * inv * ease * p.cx + ease * ease * tx + (float) Math.sin(ease * 10f + p.seed) * 10f * density * (1f - ease);
-    float y = inv * inv * p.sy + 2f * inv * ease * p.cy + ease * ease * ty;
-    int a = Math.max(0, Math.min(255, (int) Math.round(255 * Math.sin(Math.min(1f, t) * Math.PI))));
-    emberPaint.setColor((p.color & 0xffffff) | (a << 24));
-    emberPaint.setStrokeWidth(p.size * 0.9f);
-    canvas.drawLine(p.px, p.py, x, y, emberPaint);
-    corePaint.setAlpha(a);
-    canvas.drawCircle(x, y, p.size * 0.56f, corePaint);
-    p.px = x;
-    p.py = y;
-   } else {
-    float dec = 1f - (float) Math.pow(1f - t, 2.0);
-    float x = p.sx + p.vx * dec;
-    float y = p.sy + p.vy * dec + (45f * density * t * t);
-    int a = Math.max(0, Math.min(255, Math.round(255f * (1f - t))));
-    emberPaint.setColor((p.color & 0xffffff) | (a << 24));
-    emberPaint.setStrokeWidth(p.size * 0.85f);
-    canvas.drawLine(p.px, p.py, x, y, emberPaint);
-    corePaint.setAlpha(a);
-    canvas.drawCircle(x, y, p.size * 0.48f, corePaint);
-    p.px = x;
-    p.py = y;
-   }
-  }
+  float size = o.size * (0.65f + 0.35f * alpha);
+  halo.setAlpha(Math.round(255f * alpha));
+  core.setAlpha(Math.round(255f * alpha));
+  canvas.save();
+  canvas.translate(headX, headY);
+  canvas.scale(size, size);
+  canvas.drawCircle(0f, 0f, 4.5f, halo);
+  canvas.drawCircle(0f, 0f, 0.82f, core);
+  canvas.restore();
+ }
 
-  // Dual shockwave rings + rising Victory Capsule
-  if (elapsedSec >= 0.78f) {
-   float s = Math.min(1f, (elapsedSec - 0.78f) / 0.80f);
-   int a = Math.max(0, Math.min(255, Math.round(235f * (1f - s))));
-   ringPaint.setColor(((goalComplete ? 0xfffbbf24 : 0xff34d399) & 0xffffff) | (a << 24));
-   ringPaint.setStrokeWidth(NativeUI.dp(getContext(), 3.6f) * (1f - 0.5f * s));
-   canvas.drawCircle(tx, ty, NativeUI.dp(getContext(), 22 + 92 * s), ringPaint);
-   ringPaint.setStrokeWidth(NativeUI.dp(getContext(), 2f) * (1f - 0.4f * s));
-   canvas.drawCircle(tx, ty, NativeUI.dp(getContext(), 12 + 54 * s), ringPaint);
+ private void drawAbsorption(Canvas canvas) {
+  float age = elapsedMs - IMPACT_MS;
+  float bloom = 1f - unit(age / 420f);
+  float wave = 1f - unit(age / 680f);
+  float radius = targetRingRadius + 38f * dp * (1f - wave * wave * wave);
+  setStroke(BLUE, 9f * wave, 68f * wave * wave);
+  canvas.drawCircle(tx, ty, radius, stroke);
+  setStroke(SKY, 1.6f, 200f * wave * wave);
+  canvas.drawCircle(tx, ty, radius, stroke);
+  setStroke(SKY, 10f, 128f * bloom);
+  canvas.drawCircle(tx, ty, targetRingRadius, stroke);
+  setStroke(CORE, 2f, 240f * bloom);
+  canvas.drawCircle(tx, ty, targetRingRadius, stroke);
 
-   String label = goalComplete
-    ? "★ DAILY GOAL CRUSHED! (+" + J.duration(addedMs) + ")"
-    : "+" + J.duration(addedMs) + " → Daily Goal ⚡";
-   float tw = pillText.measureText(label) + NativeUI.dp(getContext(), 32);
-   float rise = NativeUI.dp(getContext(), 54) * s;
-   float py = ty - NativeUI.dp(getContext(), 6) - rise;
-   RectF r = new RectF(tx - tw / 2f, py - NativeUI.dp(getContext(), 17), tx + tw / 2f, py + NativeUI.dp(getContext(), 17));
-   int pa = Math.max(0, Math.min(255, (int) Math.round(255 * Math.sin(Math.min(1f, s) * Math.PI))));
-   pillPaint.setAlpha(pa);
-   pillBorder.setAlpha(pa);
-   pillText.setAlpha(pa);
-   canvas.drawRoundRect(r, NativeUI.dp(getContext(), 18), NativeUI.dp(getContext(), 18), pillPaint);
-   canvas.drawRoundRect(r, NativeUI.dp(getContext(), 18), NativeUI.dp(getContext(), 18), pillBorder);
-   canvas.drawText(label, tx, py + NativeUI.dp(getContext(), 5f), pillText);
-  }
+  float t = age / (DURATION_MS - IMPACT_MS);
+  float alpha = unit(t / 0.16f) * unit((1f - t) / 0.28f);
+  float rise = 46f * dp * t * (2f - t);
+  float y = Math.max(44f * dp, ty - targetRingRadius - 14f * dp - rise);
+  float halfW = pillWidth * 0.5f, halfH = 16f * dp;
+  float x = Math.max(halfW, Math.min(getWidth() - halfW, tx));
+  pillRect.set(x - halfW, y - halfH, x + halfW, y + halfH);
+  pillPaint.setAlpha(Math.round(232f * alpha));
+  pillText.setAlpha(Math.round(255f * alpha));
+  setStroke(SKY, 1f, 160f * alpha);
+  canvas.drawRoundRect(pillRect, halfH, halfH, pillPaint);
+  canvas.drawRoundRect(pillRect, halfH, halfH, stroke);
+  canvas.drawText(pillLabel, x, y + pillTextOffsetY, pillText);
  }
 }
