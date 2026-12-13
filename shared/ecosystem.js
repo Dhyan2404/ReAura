@@ -2,7 +2,7 @@ import {dedupeUsage} from "../extension/usage-dedupe.js";
 // Shared, platform-independent contracts. No credentials belong in this module.
 export const CATEGORIES=['study','productive','distraction','communication','neutral','unknown'];
 export const CATEGORY_LABELS={study:'Study',productive:'Productive',distraction:'Distracted',communication:'Communication',neutral:'Neutral',unknown:'Unclassified'};
-export const AI_ENDPOINT='https://asia-southeast1-regain-d1.cloudfunctions.net/regainAI';
+export const AI_ENDPOINT='https://asia-southeast1-reaura-cloud-dhyan.cloudfunctions.net/regainAI';
 export const POLICY_DEFAULTS={type:'policy',shorts:true,reels:true,youtubeFeed:false,instagramFeed:false,shortMode:'always',strictDefault:false,overlay:true,overlaySize:72,tracking:true,aiEnabled:true,theme:'bw',siteMode:'block',siteProtection:'focus',blockedSites:[],allowedSites:[],siteLimits:[]};
 export function localCategory(name=''){
  const s=String(name).toLowerCase();
