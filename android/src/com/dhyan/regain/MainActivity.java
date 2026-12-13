@@ -8,7 +8,7 @@ public class MainActivity extends Activity {
  private long testEndMs=0;
  private final Set<String> testSubs=new LinkedHashSet<>(Arrays.asList("Physics","Chemistry","Maths")),testBranches=new LinkedHashSet<>(),testChapterIds=new LinkedHashSet<>(),testSubtopicIds=new LinkedHashSet<>(),runVisited=new HashSet<>(),runMarked=new HashSet<>();
  private final Map<String,String> runAnswers=new HashMap<>();
- private JSONObject activePaper=null,lastTestAttempt=null;private TextView allUsageTotal;private long usageRevision=-1;private final Map<String,TextView> usageLabels=new HashMap<>();private TextView timerText,activityText,syncText,timerCaption,updateBadge;private LinearLayout updatePill;private String updateTag="",updateUrl="",updateNotes="";private boolean updateChecked=false;private Button toggle,finish;private GoalHero hero;private JSONObject shownTimer;private AlertDialog dialog;private final Handler h=new Handler(Looper.getMainLooper());private final ExecutorService io=Executors.newSingleThreadExecutor(),netPool=Executors.newCachedThreadPool();private long lastHero=0;private String uiSignature="";private long signatureRevision=-1;private String signatureScope="",cachedSignature="";private boolean returningToApp=false;private android.media.MediaPlayer sound;private final AmbientSound ambience=new AmbientSound();
+ private JSONObject activePaper=null,lastTestAttempt=null;private TextView allUsageTotal;private long usageRevision=-1;private final Map<String,TextView> usageLabels=new HashMap<>();private TextView timerText,activityText,syncText,timerCaption,updateBadge;private LinearLayout updatePill;private String updateTag="",updateUrl="",updateNotes="";private volatile boolean updateChecked=false,updateInFlight=false;private Button toggle,finish;private GoalHero hero;private JSONObject shownTimer;private AlertDialog dialog;private final Handler h=new Handler(Looper.getMainLooper());private final ExecutorService io=Executors.newSingleThreadExecutor(),netPool=Executors.newCachedThreadPool();private long lastHero=0;private String uiSignature="";private long signatureRevision=-1;private String signatureScope="",cachedSignature="";private boolean returningToApp=false;private android.media.MediaPlayer sound;private final AmbientSound ambience=new AmbientSound();
  int INK=NativeUI.INK,MUTED=NativeUI.MUTED,GREEN=NativeUI.VIOLET,BG=NativeUI.GROUND;private LinearLayout sharedUsageList;private String usageKeys="";private long renderGeneration=0;private TextView checklistSummary;private ProgressBar checklistProgress;private String renderedPage="";private final Map<String,Integer> pageScroll=new HashMap<>();
  int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}interface Work{void run()throws Exception;}void act(Work w){try{w.run();}catch(Exception e){toast(e.getMessage());}}void toast(String text){Toast.makeText(this,text==null?"Please try again.":text,Toast.LENGTH_LONG).show();}
  @Override public void onCreate(Bundle b){super.onCreate(b);s=NativeStore.get(this);engine=FocusToolsService.engine(this);cloud=NativeCloud.get(s);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);page=getIntent().getStringExtra("page");if("Tests".equals(page))page="Blocking";if(page==null||!Arrays.asList("Today","Blocking","Planner","Activity","Settings").contains(page))page="Today";render();engine.publish();FocusToolsService.ensure(this);Runnable afterIntro=()->{if(!handleIncomingPdfIntent(getIntent())&&!s.prefs.getBoolean("onboardingSeen",false)&&!cloud.isGoogleSignedIn())h.post(this::googleLoginDialog);else if(!s.prefs.getBoolean("permPromptSeen",false)&&(!blockingEnabled()||!UsageReader.allowed(this)||!Settings.canDrawOverlays(this)||(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)))h.post(this::startupPermissionsDialog);};if(!s.prefs.getBoolean("helloIntroSeen",false)){s.prefs.edit().putBoolean("helloIntroSeen",true).apply();h.post(()->showHelloIntro(afterIntro));}else afterIntro.run();checkAppUpdate();}
@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
   int count=TimetableImporter.importPdf(this,s,bytes,batch);
   runOnUiThread(()->{engine.publish();ReminderReceiver.schedule(this);render();toast("Imported ONLY batch "+batch+" ("+count+" days).");});
  }
- @Override public void onResume(){super.onResume();visible=true;h.removeCallbacks(pulse);if(s!=null){engine.tick();RingerManager.sync(this);netPool.execute(this::publishGlobalStatsSync);if(s.prefs.getBoolean("cloud",false))io.execute(()->{try{cloud.sync(true);runOnUiThread(()->{if(visible){engine.tick();render();}});}catch(Exception ignored){}});}if(returningToApp&&activePaper!=null){if(testSwitchWarnings>=3){toast("Test auto-submitted due to 3 app switches (Proctor Lock).");submitNtaPaper();returningToApp=false;return;}toast("Proctor Warning "+testSwitchWarnings+"/3: Do not switch apps during an active NTA test!");}if(returningToApp&&s!=null&&!(dialog!=null&&dialog.isShowing()))render();returningToApp=false;h.post(pulse);consumePendingGoogleAuth();}
+ @Override public void onResume(){super.onResume();visible=true;h.removeCallbacks(pulse);if(s!=null){engine.tick();RingerManager.sync(this);netPool.execute(this::publishGlobalStatsSync);if(s.prefs.getBoolean("cloud",false))io.execute(()->{try{cloud.sync(true);runOnUiThread(()->{if(visible){engine.tick();render();}});}catch(Exception ignored){}});}if(returningToApp&&activePaper!=null){if(testSwitchWarnings>=3){toast("Test auto-submitted due to 3 app switches (Proctor Lock).");submitNtaPaper();returningToApp=false;return;}toast("Proctor Warning "+testSwitchWarnings+"/3: Do not switch apps during an active NTA test!");}if(returningToApp&&s!=null&&!(dialog!=null&&dialog.isShowing()))render();returningToApp=false;h.post(pulse);consumePendingGoogleAuth();if(!updateChecked)checkAppUpdate();}
  @Override protected void onUserLeaveHint(){super.onUserLeaveHint();if(activePaper!=null)testSwitchWarnings++;}
  @Override public void onMultiWindowModeChanged(boolean isInMultiWindowMode){super.onMultiWindowModeChanged(isInMultiWindowMode);if(activePaper!=null&&isInMultiWindowMode){toast("Split-screen is disabled during NTA tests!");render();}}
  @Override public void onPause(){returningToApp=true;visible=false;h.removeCallbacks(pulse);if(FocusToolsService.superBatterySaver(this)){ReminderReceiver.schedule(this);GoalWidget.updateAll(this);if(cloud!=null&&s!=null&&s.prefs.getBoolean("cloud",false)){CountDownLatch latch=new CountDownLatch(1);io.execute(()->{try{cloud.sync(false);}catch(Exception ignored){}finally{latch.countDown();}});try{latch.await(1200,TimeUnit.MILLISECONDS);}catch(InterruptedException ignored){}}FocusToolsService.stop(this);}super.onPause();}
@@ -1788,6 +1788,7 @@ public class MainActivity extends Activity {
    }else if("about".equals(settingsFolder)){
     LinearLayout aboutMe=card();heading(aboutMe,"Updates & About Me");
     if(!updateTag.isEmpty())button(aboutMe,"Install Update "+updateTag,this::showUpdateDialog,true);
+    button(aboutMe,"Check for updates",()->{toast("Checking GitHub releases…");checkAppUpdate(true);},updateTag.isEmpty());
     note(aboutMe,"Built by Dhyan Patel");
     actionRow(aboutMe,"Instagram","@dhyan._patel_",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://instagram.com/dhyan._patel_"))));
     actionRow(aboutMe,"GitHub","github.com/Dhyan2404/ReAura",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/Dhyan2404/ReAura"))));
@@ -1803,8 +1804,8 @@ public class MainActivity extends Activity {
   settingsFolderTile("stamps","Study Photo Stamps",FocusStamps.totalPhotoCount(this)+" study photos · Camera journal","stamps");
   settingsFolderTile("Blocking","Blocking, Battery & AI",FocusToolsService.superBatterySaver(this)?"Battery Saver ON":"Live tracking"+" · Guardrails & BYOK","blocking");
   settingsFolderTile("cloud","Account, Sync & Backups",cloud.isGoogleSignedIn()?cloud.googleName():(s.prefs.getBoolean("cloud",false)?"Cloud paired":"Local device · QR pair"),"account");
-  settingsFolderTile("about","Updates & About Me",updateTag.isEmpty()?"ReAura 5.67.0 · Built by Dhyan Patel":"Update "+updateTag+" ready!","about");
-  TextView about=note(content,"ReAura 5.67.0 · Built by Dhyan Patel");about.setTextSize(11);about.setGravity(Gravity.CENTER);
+  settingsFolderTile("about","Updates & About Me",updateTag.isEmpty()?"ReAura 5.67.1 · Built by Dhyan Patel":"Update "+updateTag+" ready!","about");
+  TextView about=note(content,"ReAura 5.67.1 · Built by Dhyan Patel");about.setTextSize(11);about.setGravity(Gravity.CENTER);
  }
  View settingsFolderTile(String iconKind,String title,String subtitle,String key){
   LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1899,13 +1900,18 @@ public class MainActivity extends Activity {
   button(box,"Open App Info (Fix Restricted setting)",()->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))),false);
   showInfo("Permission Needed for Blocking",box);
  }
- void checkAppUpdate(){
-  if(updateChecked)return;updateChecked=true;
+ void checkAppUpdate(){checkAppUpdate(false);}
+ void checkAppUpdate(boolean manual){
+  if(updateInFlight)return;
+  if(!manual&&updateChecked)return;
+  updateInFlight=true;
   io.execute(()->{
+   java.net.HttpURLConnection c=null;
    try{
-    java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://api.github.com/repos/Dhyan2404/ReAura/releases/latest").openConnection();
+    c=(java.net.HttpURLConnection)new java.net.URL("https://api.github.com/repos/Dhyan2404/ReAura/releases/latest").openConnection();
     c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("User-Agent","ReAura-Android");
     if(c.getResponseCode()==200){
+     updateChecked=true;
      JSONObject rel=J.obj(NativeStore.read(c.getInputStream()));
      String tag=rel.optString("tag_name","").trim();
      String cur=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
@@ -1913,9 +1919,12 @@ public class MainActivity extends Activity {
       String apkUrl=rel.optString("html_url","https://github.com/Dhyan2404/ReAura/releases/latest");
       JSONArray assets=rel.optJSONArray("assets");
       if(assets!=null)for(int i=0;i<assets.length();i++){JSONObject a=assets.optJSONObject(i);if(a!=null&&a.optString("name","").endsWith(".apk")){apkUrl=a.optString("browser_download_url",apkUrl);break;}}
-      updateTag=tag;updateUrl=apkUrl;updateNotes=rel.optString("body","");
+      final String fTag=tag,fUrl=apkUrl,fNotes=rel.optString("body","");
       runOnUiThread(()->{
-       if(updateBadge!=null)updateBadge.setText(tag);
+       if(isFinishing()||isDestroyed())return;
+       updateTag=fTag;updateUrl=fUrl;updateNotes=fNotes;
+       render();
+       if(updateBadge!=null)updateBadge.setText(fTag);
        if(updatePill!=null){
         updatePill.setVisibility(View.VISIBLE);
         if(NativeUI.motion(this)){
@@ -1923,11 +1932,20 @@ public class MainActivity extends Activity {
          updatePill.animate().scaleX(1f).scaleY(1f).setDuration(380).setInterpolator(new android.view.animation.OvershootInterpolator(2f)).start();
         }
        }
+       if(manual)showUpdateDialog();
       });
+     }else if(manual){
+      runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())toast("ReAura "+cur+" is up to date.");});
      }
+    }else if(manual){
+     runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())toast("Could not check updates right now.");});
     }
-    c.disconnect();
-   }catch(Exception ignored){}
+   }catch(Exception ignored){
+    if(manual)runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())toast("Could not check updates right now.");});
+   }finally{
+    if(c!=null)c.disconnect();
+    updateInFlight=false;
+   }
   });
  }
  static boolean isNewerVersion(String remote,String local){
