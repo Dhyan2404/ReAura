@@ -7,7 +7,13 @@ final class NativeCloud {
  boolean isGoogleSignedIn(){return "google".equals(s.prefs.getString("authProvider",""))&&!s.prefs.getString("googleEmail","").isEmpty();}
  String googleEmail(){return s.prefs.getString("googleEmail","");}
  String googleName(){return s.prefs.getString("googleName",googleEmail());}
- String googleClientId(){return s.prefs.getString("googleClientId",config.optString("googleClientId",""));}
+ String googleClientId(){
+  String saved=s.prefs.getString("googleClientId","").trim();
+  String defId=config.optString("googleClientId","").trim();
+  String sender=config.optString("messagingSenderId","").trim();
+  if(!saved.isEmpty()&&(sender.isEmpty()||saved.startsWith(sender+"-")))return saved;
+  return defId;
+ }
  void setGoogleClientId(String id){s.prefs.edit().putString("googleClientId",id==null?"":id.trim()).apply();}
  synchronized void signOutGoogle(){if(live!=null){live.close();live=null;}token="";uid="";expires=0;alignedAt=0;pulledAt=0;watching="";status="Signed out · saved locally";s.prefs.edit().putBoolean("cloud",false).remove("authProvider").remove("googleEmail").remove("googleName").remove("nativeRefresh").remove("nativeUid").remove("nativeSpace").remove("confirmedOwnerUid").remove("primaryPhone").remove("primaryMode").putString("syncStatus",status).apply();}
  synchronized int countMeaningful(JSONArray docs){int n=0;for(int i=0;i<docs.length();i++){JSONObject d=docs.optJSONObject(i);JSONObject f=d==null?null:plain(d.optJSONObject("fields"));if(f!=null&&!f.optBoolean("deleted")&&Arrays.asList("task","session","schedule","block").contains(f.optString("type")))n++;}return n;}
@@ -115,7 +121,27 @@ final class NativeCloud {
   ed.apply();
   ensure();sync(true);
  }
- NativeCloud(NativeStore s){this.s=s;JSONObject c;try{c=J.obj(NativeStore.read(s.context.getAssets().open("firebase-defaults.json")));}catch(Exception e){c=new JSONObject();}config=c;}
+ NativeCloud(NativeStore s){
+  this.s=s;
+  JSONObject c;
+  try{c=J.obj(NativeStore.read(s.context.getAssets().open("firebase-defaults.json")));}catch(Exception e){c=new JSONObject();}
+  config=c;
+  String activePid=config.optString("projectId","").trim();
+  String savedPid=s.prefs.getString("firebaseProjectId","");
+  if(!activePid.isEmpty()&&!activePid.equals(savedPid)){
+   SharedPreferences.Editor ed=s.prefs.edit().putString("firebaseProjectId",activePid);
+   if(!savedPid.isEmpty()){
+    ed.putBoolean("cloud",false).remove("authProvider").remove("googleClientId").remove("nativeRefresh").remove("nativeUid").remove("nativeSpace").remove("confirmedOwnerUid").remove("primaryPhone").remove("primaryMode").remove("liveStatus").remove("syncStatus");
+   }else{
+    String savedCid=s.prefs.getString("googleClientId","");
+    String sender=config.optString("messagingSenderId","").trim();
+    if(!savedCid.isEmpty()&&!sender.isEmpty()&&!savedCid.startsWith(sender+"-")){
+     ed.putBoolean("cloud",false).remove("authProvider").remove("googleClientId").remove("nativeRefresh").remove("nativeUid").remove("nativeSpace").remove("confirmedOwnerUid").remove("primaryPhone").remove("primaryMode").remove("liveStatus").remove("syncStatus");
+    }
+   }
+   ed.apply();
+  }
+ }
  String database(){return s.prefs.getString("databaseId","dhyan");}
  String root(){return "projects/"+config.optString("projectId")+"/databases/"+database()+"/documents";}
  String base(){return "https://firestore.googleapis.com/v1/"+root();}

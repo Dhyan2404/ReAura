@@ -275,11 +275,18 @@ public class MainActivity extends Activity {
  private NativeUI.FocusRing focusRing;
  private TextView dialPhase,dialEnd;
  private long lastEndMinute=Long.MIN_VALUE;
- private void updateDial(JSONObject timer){
+  private void updateDial(JSONObject timer){
   if(focusRing==null)return;
-  boolean elapsed=timer==null?"stopwatch".equals(mode):"stopwatch".equals(timer.optString("clockMode"));
+  if(timer==null){focusRing.update(0f);return;}
+  boolean elapsed="stopwatch".equals(timer.optString("clockMode"));
   long value=TimerMath.value(timer,SyncClock.now());
-  focusRing.update(elapsed?(value%60000L)/60000f:timer==null?1f:value/(float)Math.max(1L,timer.optLong("totalMs")));
+  if(elapsed){
+   float target=Math.max(60000L,s.settings().optInt("focusMinutes",25)*60000L);
+   focusRing.update(value/target);
+  }else{
+   long total=Math.max(1L,timer.optLong("totalMs"));
+   focusRing.update((total-value)/(float)total);
+  }
  }
  private void updateDialPhase(JSONObject timer){
   if(dialPhase==null)return;
@@ -477,8 +484,9 @@ public class MainActivity extends Activity {
     content.addView(hero,artLp);
    }else if("timer".equals(sec)){
     timerCard=card();timerCard.setTag("coach_timer");timerCard.setBackground(NativeUI.glass(this,AppAppearance.surface(this),28,LiquidSurface.HERO));LinearLayout timerHeading=pair(timerCard);timerHeading.setGravity(Gravity.CENTER_VERTICAL);TextView studio=text("Focus session",20,INK);studio.setTypeface(NativeUI.font(this,true));timerHeading.addView(studio,new LinearLayout.LayoutParams(0,-2,1));Button options=new Button(this);options.setText("⋯");options.setTextSize(24);options.setTextColor(MUTED);options.setMinWidth(0);options.setMinimumWidth(0);options.setPadding(0,0,0,0);options.setStateListAnimator(null);options.setContentDescription("Focus session options");options.setBackground(NativeUI.flatRipple(this,0x00ffffff,12));timerHeading.addView(options,new LinearLayout.LayoutParams(dp(48),dp(44)));options.setOnClickListener(v->focusOptions());JSONObject t=s.timer();shownTimer=t;
+    if("pomodoro".equals(mode))mode="countdown";
     boolean largeType=getResources().getConfiguration().fontScale>=1.3f;LinearLayout choices=new LinearLayout(this);choices.setOrientation(largeType?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);choices.setPadding(dp(4),dp(4),dp(4),dp(4));choices.setBackground(NativeUI.bg(AppAppearance.well(this),16));
-    for(String m:new String[]{"countdown","stopwatch","pomodoro"}){boolean selected=(t==null?mode:t.optString("extensionMode")).equals(m);Button b=new Button(this);b.setAllCaps(false);b.setText(m.equals("countdown")?"Timer":m.equals("stopwatch")?"Stopwatch":"Pomodoro");b.setTextSize(12);b.setPadding(dp(4),dp(10),dp(4),dp(10));b.setMinHeight(dp(48));b.setSingleLine(false);b.setMaxLines(2);b.setMinWidth(0);b.setMinimumWidth(0);b.setTypeface(NativeUI.font(this,selected));b.setTextColor(NativeUI.buttonInk(this,selected?INK:MUTED));b.setSelected(selected);b.setStateListAnimator(null);b.setBackground(selected?NativeUI.selection(this,AppAppearance.surface(this),12):NativeUI.flatRipple(this,0x00ffffff,12));LinearLayout.LayoutParams choiceLp=new LinearLayout.LayoutParams(largeType?-1:0,-2,largeType?0:1);choiceLp.setMargins(dp(2),0,dp(2),0);choices.addView(b,choiceLp);b.setEnabled(t==null);b.setOnClickListener(v->{mode=m;render();});}timerCard.addView(choices);
+    for(String m:new String[]{"countdown","stopwatch"}){boolean selected=(t==null?mode:("pomodoro".equals(t.optString("extensionMode"))?"countdown":t.optString("extensionMode"))).equals(m);Button b=new Button(this);b.setAllCaps(false);b.setText(m.equals("countdown")?"Timer":"Stopwatch");b.setTextSize(12);b.setPadding(dp(4),dp(10),dp(4),dp(10));b.setMinHeight(dp(48));b.setSingleLine(false);b.setMaxLines(2);b.setMinWidth(0);b.setMinimumWidth(0);b.setTypeface(NativeUI.font(this,selected));b.setTextColor(NativeUI.buttonInk(this,selected?INK:MUTED));b.setSelected(selected);b.setStateListAnimator(null);b.setBackground(selected?NativeUI.selection(this,AppAppearance.surface(this),12):NativeUI.flatRipple(this,0x00ffffff,12));LinearLayout.LayoutParams choiceLp=new LinearLayout.LayoutParams(largeType?-1:0,-2,largeType?0:1);choiceLp.setMargins(dp(2),0,dp(2),0);choices.addView(b,choiceLp);b.setEnabled(t==null);b.setOnClickListener(v->{mode=m;render();});}timerCard.addView(choices);
     FrameLayout dial=new FrameLayout(this);
     LinearLayout.LayoutParams faceLp=new LinearLayout.LayoutParams(-1,-2);
     faceLp.setMargins(0,dp(10),0,dp(8));
@@ -1728,7 +1736,7 @@ public class MainActivity extends Activity {
     LinearLayout rhythm=card();heading(rhythm,"Study Rhythm & Timers");JSONObject settings=s.settings();
     actionRow(rhythm,"Schedule clock",AppAppearance.is24h(this)?"24-hour (00:00–23:59)":"12-hour (AM/PM)",()->{AppAppearance.setTimeFormat24h(this,!AppAppearance.is24h(this));render();});
     actionRow(rhythm,"Timetable batch",TimetableImporter.batchCode(this),()->textDialog("Timetable batch code",TimetableImporter.batchCode(this),30,code->{TimetableImporter.setBatchCode(this,code);render();}));
-    String[] keys={"dailyGoal","focusMinutes","breakMinutes","longBreakMinutes"},labels={"Daily goal","Focus duration","Short break","Long break"};
+    String[] keys={"dailyGoal","focusMinutes"},labels={"Daily goal","Focus duration"};
     for(int i=0;i<keys.length;i++){String key=keys[i],label=labels[i];actionRow(rhythm,label,J.duration(settings.optInt(key)*60000L),()->durationDialog(label,s.settings().optInt(key),false,n->{JSONObject latest=s.settings();J.set(latest,key,n);s.put("settings_profile",latest);render();}));}
     divider(rhythm);
     String rm=RingerManager.mode(this),rs=RingerManager.scope(this);
@@ -1756,7 +1764,7 @@ public class MainActivity extends Activity {
     if("silent".equals(rm)&&!RingerManager.hasPolicyAccess(this)){
      button(rhythm,"Grant Do Not Disturb permission",()->startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)),true);
     }
-    divider(rhythm);switcher(rhythm,"Show chapter & source during JEE tests",settings.optBoolean("showTestChapterTag",true),on->{JSONObject latest=s.settings();J.set(latest,"showTestChapterTag",on);s.put("settings_profile",latest);});switcher(rhythm,"Start the next Pomodoro automatically",settings.optBoolean("autoNextRound"),on->{JSONObject latest=s.settings();J.set(latest,"autoNextRound",on);s.put("settings_profile",latest);});policySwitch(rhythm,"Strict focus · no early finish","strictDefault");policySwitch(rhythm,"Show floating timer","overlay");
+    divider(rhythm);switcher(rhythm,"Show chapter & source during JEE tests",settings.optBoolean("showTestChapterTag",true),on->{JSONObject latest=s.settings();J.set(latest,"showTestChapterTag",on);s.put("settings_profile",latest);});policySwitch(rhythm,"Strict focus · no early finish","strictDefault");policySwitch(rhythm,"Show floating timer","overlay");
     if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)actionRow(rhythm,"Enable timer notifications","Keep timer controls after hiding the overlay",()->requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},81));
    }else if("stamps".equals(settingsFolder)){
     String sDay=stampDayKey.isEmpty()?J.day(SyncClock.now()):stampDayKey;
@@ -1795,8 +1803,8 @@ public class MainActivity extends Activity {
   settingsFolderTile("stamps","Study Photo Stamps",FocusStamps.totalPhotoCount(this)+" study photos · Camera journal","stamps");
   settingsFolderTile("Blocking","Blocking, Battery & AI",FocusToolsService.superBatterySaver(this)?"Battery Saver ON":"Live tracking"+" · Guardrails & BYOK","blocking");
   settingsFolderTile("cloud","Account, Sync & Backups",cloud.isGoogleSignedIn()?cloud.googleName():(s.prefs.getBoolean("cloud",false)?"Cloud paired":"Local device · QR pair"),"account");
-  settingsFolderTile("about","Updates & About Me",updateTag.isEmpty()?"ReAura 5.67 · Built by Dhyan Patel":"Update "+updateTag+" ready!","about");
-  TextView about=note(content,"ReAura 5.67 · Built by Dhyan Patel");about.setTextSize(11);about.setGravity(Gravity.CENTER);
+  settingsFolderTile("about","Updates & About Me",updateTag.isEmpty()?"ReAura 5.67.0 · Built by Dhyan Patel":"Update "+updateTag+" ready!","about");
+  TextView about=note(content,"ReAura 5.67.0 · Built by Dhyan Patel");about.setTextSize(11);about.setGravity(Gravity.CENTER);
  }
  View settingsFolderTile(String iconKind,String title,String subtitle,String key){
   LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);

@@ -199,9 +199,8 @@ final class NativeUI {
  static final class FocusRing extends View {
   private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
   private final boolean light;
-  private final float[] ticks=new float[60*4];
-  private Shader lens,sweep,rim;
-  private float progress=1f;
+  private Shader sweep;
+  private float progress=0f;
   FocusRing(Context c){
    super(c);
    light=AppAppearance.light(c);
@@ -217,39 +216,34 @@ final class NativeUI {
   @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
    float x=w*.5f,y=h*.5f,r=Math.min(x,y);
    if(r<=0)return;
-   lens=new RadialGradient(x-r*.45f,y-r*.85f,r*1.85f,
-     light?new int[]{0xddffffff,0x226a97f0,0x08ffffff}:new int[]{0x44cceaff,0x137386c0,0x07111222},null,Shader.TileMode.CLAMP);
-   rim=new LinearGradient(x-r,y-r,x+r,y+r,new int[]{0xdaffffff,0x14ffffff,0x70addfff},null,Shader.TileMode.CLAMP);
-   sweep=new SweepGradient(x,y,light?new int[]{0xff5440bb,0xff1f65c5,0xff00808b,0xff5440bb}
-     :new int[]{0xffbca9ff,0xffa6ceff,0xff76edfb,0xffbca9ff},null);
-   for(int i=0;i<60;i++){
-    double angle=i*Math.PI/30;
-    float dx=(float)Math.cos(angle)*r,dy=(float)Math.sin(angle)*r;
-    float inner=i%5==0?.775f:.81f;
-    ticks[i*4]=x+dx*inner;ticks[i*4+1]=y+dy*inner;
-    ticks[i*4+2]=x+dx*.835f;ticks[i*4+3]=y+dy*.835f;
-   }
+   sweep=new SweepGradient(x,y,new int[]{0xffffb340,0xffff7a00,0xffff5e00,0xffff9f0a,0xffffb340},null);
   }
   @Override protected void onDraw(Canvas canvas){
    float x=getWidth()*.5f,y=getHeight()*.5f,r=Math.min(x,y);
+   if(r<=0)return;
    float track=r*.902f;
-   paint.setStyle(Paint.Style.FILL);paint.setShader(lens);
-   canvas.drawCircle(x,y,r*.975f,paint);
-   paint.setStyle(Paint.Style.STROKE);paint.setStrokeCap(Paint.Cap.ROUND);
-   paint.setStrokeWidth(r*.009f);paint.setShader(rim);
-   canvas.drawCircle(x,y,r*.975f,paint);
-   paint.setShader(null);paint.setColor(light?0x8535517e:0x94e5f6ff);
-   canvas.drawLines(ticks,paint);
-   paint.setStrokeWidth(r*.033f);paint.setColor(light?0x24214178:0x2effffff);
+   paint.setShader(null);
+   paint.setStyle(Paint.Style.STROKE);
+   paint.setStrokeCap(Paint.Cap.ROUND);
+   paint.setStrokeWidth(r*.040f);
+   paint.setColor(light?0x22000000:0x28ffffff);
    canvas.drawCircle(x,y,track,paint);
+   if(progress<=0.002f)return;
+   float sweepAngle=360f*progress;
+   // Soft orange aura glow behind the active ring fraction
+   paint.setStrokeWidth(r*.105f);
+   paint.setColor(0x3aff8a00);
+   canvas.drawArc(x-track,y-track,x+track,y+track,-90,sweepAngle,false,paint);
+   paint.setStrokeWidth(r*.048f);
    paint.setShader(sweep);
-   canvas.drawArc(x-track,y-track,x+track,y+track,-90,360*progress,false,paint);
-   paint.setShader(null);paint.setStyle(Paint.Style.FILL);
+   canvas.drawArc(x-track,y-track,x+track,y+track,-90,sweepAngle,false,paint);
+   paint.setShader(null);
+   paint.setStyle(Paint.Style.FILL);
    double angle=progress*2*Math.PI;
    float px=x+track*(float)Math.sin(angle),py=y-track*(float)Math.cos(angle);
-   paint.setColor(0x4b7adaff);canvas.drawCircle(px,py,r*.073f,paint);
-   paint.setColor(light?0xff2169d2:0xff72ecff);canvas.drawCircle(px,py,r*.045f,paint);
-   paint.setColor(Color.WHITE);canvas.drawCircle(px,py,r*.031f,paint);
+   paint.setColor(0x66ff9f0a);canvas.drawCircle(px,py,r*.078f,paint);
+   paint.setColor(0xffffb340);canvas.drawCircle(px,py,r*.045f,paint);
+   paint.setColor(0xfffff3e0);canvas.drawCircle(px,py,r*.026f,paint);
   }
  }
  static class Icon extends View {

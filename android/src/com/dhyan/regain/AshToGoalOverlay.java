@@ -16,10 +16,11 @@ final class AshToGoalOverlay extends View {
  private static final int IGNITION_MS = 220;
  private static final int IMPACT_MS = 840;
  private static final int DURATION_MS = 1720;
- private static final int CORE = 0xffbae6fd;
- private static final int SKY = 0xff38bdf8;
- private static final int BLUE = 0xff0ea5e9;
- private static final int DEEP_BLUE = 0xff2563eb;
+ private static final int CORE = 0xffffffff;
+ private static final int ORANGE_CORE = 0xffffedd5;
+ private static final int ORANGE = 0xffff9f0a;
+ private static final int ORANGE_DEEP = 0xffff5e00;
+ private static final int WHITE_SOFT = 0xffe2e8f0;
 
  private static final class Orb {
   float sx, sy, c1x, c1y;
@@ -29,7 +30,8 @@ final class AshToGoalOverlay extends View {
 
  private final Orb[] orbs = new Orb[PAIRS * 2];
  private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
- private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
+ private final Paint orangeHalo = new Paint(Paint.ANTI_ALIAS_FLAG);
+ private final Paint whiteHalo = new Paint(Paint.ANTI_ALIAS_FLAG);
  private final Paint core = new Paint(Paint.ANTI_ALIAS_FLAG);
  private final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
  private final Paint pillText = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -95,10 +97,13 @@ final class AshToGoalOverlay extends View {
 
   stroke.setStyle(Paint.Style.STROKE);
   stroke.setStrokeCap(Paint.Cap.ROUND);
-  // A single unit-space shader is shared by every orb at every size.
-  halo.setShader(new RadialGradient(0f, 0f, 4.5f,
-   new int[]{CORE, SKY, 0x990ea5e9, 0x402563eb, 0x002563eb},
-   new float[]{0f, 0.22f, 0.40f, 0.68f, 1f}, Shader.TileMode.CLAMP));
+  // Two unit-space shaders let each orb morph smoothly from orange aura on the ring to white glow in flight.
+  orangeHalo.setShader(new RadialGradient(0f, 0f, 4.5f,
+   new int[]{ORANGE_CORE, ORANGE, 0xaaff9f0a, 0x44ff5e00, 0x00ff5e00},
+   new float[]{0f, 0.22f, 0.42f, 0.70f, 1f}, Shader.TileMode.CLAMP));
+  whiteHalo.setShader(new RadialGradient(0f, 0f, 4.5f,
+   new int[]{CORE, WHITE_SOFT, 0xaae2e8f0, 0x44ffffff, 0x00ffffff},
+   new float[]{0f, 0.24f, 0.46f, 0.72f, 1f}, Shader.TileMode.CLAMP));
   core.setColor(CORE);
 
   boolean light = AppAppearance.light(host);
@@ -221,28 +226,37 @@ final class AshToGoalOverlay extends View {
 
   canvas.save();
   canvas.translate(shakeX, shakeY);
-  setStroke(DEEP_BLUE, 13f, 56f * pulse);
+  setStroke(ORANGE_DEEP, 13f, 64f * pulse);
   canvas.drawArc(ringBounds, -90f, filledSweep, false, stroke);
-  setStroke(SKY, 5.2f, 148f * pulse);
+  setStroke(ORANGE, 5.2f, 168f * pulse);
   canvas.drawArc(ringBounds, -90f, filledSweep, false, stroke);
-  setStroke(CORE, 1.6f, 225f * pulse);
+  setStroke(ORANGE_CORE, 1.8f, 235f * pulse);
   canvas.drawArc(ringBounds, -90f, filledSweep, false, stroke);
 
   // Sweeping ignition crest travels strictly along the filled portion of the circumference.
   float sweep = filledSweep * Math.min(1f, t * 1.15f);
   float length = Math.min(Math.max(18f, filledSweep * 0.38f), sweep);
   float tip = -90f + sweep;
-  setStroke(BLUE, 9.5f, 128f * pulse);
+  setStroke(ORANGE_DEEP, 9.5f, 138f * pulse);
   canvas.drawArc(ringBounds, tip - length, length, false, stroke);
-  setStroke(SKY, 4.2f, 255f * pulse);
+  setStroke(ORANGE, 4.4f, 255f * pulse);
   canvas.drawArc(ringBounds, tip - length, length, false, stroke);
-  setStroke(CORE, 2.2f, 255f * pulse);
+  setStroke(ORANGE_CORE, 2.2f, 255f * pulse);
   canvas.drawArc(ringBounds, tip - length * 0.65f, length * 0.65f, false, stroke);
   canvas.restore();
  }
 
  private static float unit(float value) {
   return Math.max(0f, Math.min(1f, value));
+ }
+
+ private static int lerpColor(int a, int b, float t) {
+  float k = unit(t);
+  int ca = Math.round(((a >>> 24) & 0xff) + (((b >>> 24) & 0xff) - ((a >>> 24) & 0xff)) * k);
+  int cr = Math.round(((a >>> 16) & 0xff) + (((b >>> 16) & 0xff) - ((a >>> 16) & 0xff)) * k);
+  int cg = Math.round(((a >>> 8) & 0xff) + (((b >>> 8) & 0xff) - ((a >>> 8) & 0xff)) * k);
+  int cb = Math.round((a & 0xff) + ((b & 0xff) - (a & 0xff)) * k);
+  return (ca << 24) | (cr << 16) | (cg << 8) | cb;
  }
 
  private static float cubic(float start, float c1, float c2, float end, float t) {
@@ -262,6 +276,9 @@ final class AshToGoalOverlay extends View {
   float u = t * t * (2f - t);
   float headX = cubic(o.sx, o.c1x, c2x, endX, u);
   float headY = cubic(o.sy, o.c1y, c2y, endY, u);
+  float morph = unit((u - 0.14f) / 0.68f);
+  int outerColor = lerpColor(ORANGE_DEEP, WHITE_SOFT, morph);
+  int innerColor = lerpColor(ORANGE, CORE, morph);
 
   // Sample earlier positions on the same cubic so the tail follows every bend.
   float x = headX, y = headY;
@@ -271,22 +288,31 @@ final class AshToGoalOverlay extends View {
    float px = cubic(o.sx, o.c1x, c2x, endX, u);
    float py = cubic(o.sy, o.c1y, c2y, endY, u);
    float fade = (6f - i) * 0.2f;
-   setStroke(BLUE, 6f * fade, 58f * fade * alpha);
+   setStroke(outerColor, 6f * fade, 62f * fade * alpha);
    canvas.drawLine(x, y, px, py, stroke);
-   setStroke(SKY, 2.4f * fade, 166f * fade * alpha);
+   setStroke(innerColor, 2.4f * fade, 178f * fade * alpha);
    canvas.drawLine(x, y, px, py, stroke);
    x = px;
    y = py;
   }
 
   float size = o.size * (0.65f + 0.35f * alpha);
-  halo.setAlpha(Math.round(255f * alpha));
+  int orangeAlpha = Math.round(255f * alpha * (1f - morph));
+  int whiteAlpha = Math.round(255f * alpha * morph);
+  core.setColor(lerpColor(ORANGE_CORE, CORE, morph));
   core.setAlpha(Math.round(255f * alpha));
   canvas.save();
   canvas.translate(headX, headY);
   canvas.scale(size, size);
-  canvas.drawCircle(0f, 0f, 4.5f, halo);
-  canvas.drawCircle(0f, 0f, 0.82f, core);
+  if (orangeAlpha > 2) {
+   orangeHalo.setAlpha(orangeAlpha);
+   canvas.drawCircle(0f, 0f, 4.5f, orangeHalo);
+  }
+  if (whiteAlpha > 2) {
+   whiteHalo.setAlpha(whiteAlpha);
+   canvas.drawCircle(0f, 0f, 4.5f, whiteHalo);
+  }
+  canvas.drawCircle(0f, 0f, 0.85f, core);
   canvas.restore();
  }
 
@@ -295,13 +321,13 @@ final class AshToGoalOverlay extends View {
   float bloom = 1f - unit(age / 420f);
   float wave = 1f - unit(age / 680f);
   float radius = targetRingRadius + 38f * dp * (1f - wave * wave * wave);
-  setStroke(BLUE, 9f * wave, 68f * wave * wave);
+  setStroke(WHITE_SOFT, 9f * wave, 74f * wave * wave);
   canvas.drawCircle(tx, ty, radius, stroke);
-  setStroke(SKY, 1.6f, 200f * wave * wave);
+  setStroke(CORE, 1.8f, 215f * wave * wave);
   canvas.drawCircle(tx, ty, radius, stroke);
-  setStroke(SKY, 10f, 128f * bloom);
+  setStroke(WHITE_SOFT, 10f, 138f * bloom);
   canvas.drawCircle(tx, ty, targetRingRadius, stroke);
-  setStroke(CORE, 2f, 240f * bloom);
+  setStroke(CORE, 2.2f, 250f * bloom);
   canvas.drawCircle(tx, ty, targetRingRadius, stroke);
 
   float t = age / (DURATION_MS - IMPACT_MS);
@@ -313,7 +339,7 @@ final class AshToGoalOverlay extends View {
   pillRect.set(x - halfW, y - halfH, x + halfW, y + halfH);
   pillPaint.setAlpha(Math.round(232f * alpha));
   pillText.setAlpha(Math.round(255f * alpha));
-  setStroke(SKY, 1f, 160f * alpha);
+  setStroke(CORE, 1f, 170f * alpha);
   canvas.drawRoundRect(pillRect, halfH, halfH, pillPaint);
   canvas.drawRoundRect(pillRect, halfH, halfH, stroke);
   canvas.drawText(pillLabel, x, y + pillTextOffsetY, pillText);
